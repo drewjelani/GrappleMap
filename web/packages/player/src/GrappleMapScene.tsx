@@ -2,10 +2,12 @@ import {
   BACKGROUND_COLOR,
   DEFAULT_VIEW,
   framesHeadHeight,
+  Joint,
   lerpPose,
   MAT_GRID,
   ORBIT_LIMITS,
   type Pose,
+  poseHeadHeight,
   samplePlayback,
   smoothingFactor,
   type View,
@@ -21,6 +23,7 @@ import {
   LineBasicMaterial,
   SRGBColorSpace,
   type PerspectiveCamera as ThreePerspectiveCamera,
+  Vector3,
 } from "three";
 import { FigureMesh } from "./figureMesh.ts";
 
@@ -41,10 +44,26 @@ export interface GrappleMapSceneProps {
   background?: string | null;
   /** Make this scene's camera the default camera (default true; set false inside drei <View>s only if you manage cameras yourself). */
   makeDefaultCamera?: boolean;
+  /**
+   * Let the camera glide after the players (legacy graphdisplay.js): sideways with their Cores,
+   * and up/down with the head height, framing each pose the way `viewCamera` frames a still.
+   * For long sequences that wander across the mat or stand up and go down. Default false.
+   */
+  follow?: boolean;
   children?: ReactNode;
 }
 
 const legacyBackground = new Color().setRGB(...BACKGROUND_COLOR, SRGBColorSpace);
+
+/** Fraction of the remaining horizontal offset the camera catches up per 60 Hz frame when following. */
+const FOLLOW_PER_60HZ_FRAME = 0.03;
+
+/** Where a following camera looks for a pose: above the Cores' midpoint, at `viewCamera`'s height. */
+function followTarget(pose: Pose): [number, number, number] {
+  const a = pose[0][Joint.Core] as [number, number, number];
+  const b = pose[1][Joint.Core] as [number, number, number];
+  return [(a[0] + b[0]) / 2, viewCamera(DEFAULT_VIEW, poseHeadHeight(pose)).target[1], (a[2] + b[2]) / 2];
+}
 
 /**
  * Everything that goes inside a react-three-fiber <Canvas> (or a drei <View>): lights, mat,
@@ -61,6 +80,7 @@ export function GrappleMapScene({
   grid = true,
   background,
   makeDefaultCamera = true,
+  follow = false,
   children,
 }: GrappleMapSceneProps) {
   const first = frames[0];
@@ -71,18 +91,28 @@ export function GrappleMapScene({
   const cameraRef = useRef<ThreePerspectiveCamera>(null);
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
 
+  // Where the camera looks (moves with the players when following).
+  const lookAt = useRef(new Vector3());
+
   // Reset the camera when the view or the animation changes.
   useEffect(() => {
     const cam = cameraRef.current;
     if (!cam) return;
     cam.position.set(...camera.position);
-    cam.lookAt(...camera.target);
+    lookAt.current.set(...camera.target);
+    if (follow && first) {
+      const [x, y, z] = followTarget(first);
+      const d = [x - lookAt.current.x, y - lookAt.current.y, z - lookAt.current.z] as const;
+      cam.position.set(cam.position.x + d[0], cam.position.y + d[1], cam.position.z + d[2]);
+      lookAt.current.set(x, y, z);
+    }
+    cam.lookAt(lookAt.current);
     const c = controlsRef.current;
     if (c) {
-      c.target.set(...camera.target);
+      c.target.copy(lookAt.current);
       c.update();
     }
-  }, [camera]);
+  }, [camera, follow, first]);
 
   const state = useRef({ time: 0, drawn: first ?? null });
   // Restart playback when the frames change.
@@ -98,6 +128,18 @@ export function GrappleMapScene({
     const ideal = samplePlayback(frames, s.time, { loop });
     s.drawn = s.drawn ? lerpPose(s.drawn, ideal, smoothingFactor(dtMs)) : ideal;
     figure.update(s.drawn);
+    const cam = cameraRef.current;
+    if (follow && cam) {
+      const [x, y, z] = followTarget(s.drawn);
+      const t = controlsRef.current?.target ?? lookAt.current;
+      const k = 1 - (1 - FOLLOW_PER_60HZ_FRAME) ** (dtMs / (1000 / 60));
+      const dx = (x - t.x) * k;
+      const dy = (y - t.y) * k;
+      const dz = (z - t.z) * k;
+      t.set(t.x + dx, t.y + dy, t.z + dz);
+      cam.position.set(cam.position.x + dx, cam.position.y + dy, cam.position.z + dz);
+      if (!controlsRef.current) cam.lookAt(t);
+    }
   });
 
   const bg = background === null ? null : background !== undefined ? new Color(background) : legacyBackground;

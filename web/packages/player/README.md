@@ -28,12 +28,13 @@ and easing (`PLAYBACK_TIMING`).
 - `GrappleMapPlayer(props)` — own `<Canvas>`. Props: `db: GrappleMapDb`; exactly one of
   `transition: number` (+ `reverse?: boolean`), `position: number`, or `steps: Step[]`;
   `view?: View` (default `DEFAULT_VIEW`, "e"; `view.mirror` mirrors the scene);
-  `playing?` (true), `speed?` (1), `loop?` (true), `controls?` (true), `className?`, `style?`.
+  `playing?` (true), `speed?` (1), `loop?` (true), `controls?` (true),
+  `follow?` (false; the camera glides after the players, for long `steps`), `className?`, `style?`.
 - `GrappleMapPose(props)` — static pose, `frameloop="demand"` (no render loop while idle).
   Props: `db`; `position: number` or `pose: Pose`; `view?`, `controls?`, `className?`, `style?`.
 - `GrappleMapScene(props)` — the scene without a canvas, for use inside your own `<Canvas>` or
   a drei `<View>`: `frames: readonly Pose[]`, `view?`, `playing?`, `speed?`, `loop?`,
-  `controls?`, `grid?` (true), `background?: string | null` (white; null = none),
+  `controls?`, `follow?` (false), `grid?` (true), `background?: string | null` (white; null = none),
   `makeDefaultCamera?` (true), `children?`.
 - `useGrappleMapFrames(db, target, view): Pose[]` — memoized `playbackFrames` for
   `{ kind: "position" | "transition" | "steps" | "pose", … }`, with `view.mirror` applied.

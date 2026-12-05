@@ -20,6 +20,8 @@ export type GrappleMapPlayerProps = CommonProps & {
   /** Speed multiplier, 1 = legacy pace. */
   speed?: number;
   loop?: boolean;
+  /** Camera glides after the players (for long sequences); see `GrappleMapScene`. */
+  follow?: boolean;
 } & (
     | { transition: number; reverse?: boolean; position?: never; steps?: never }
     | { position: number; transition?: never; reverse?: never; steps?: never }
@@ -28,7 +30,7 @@ export type GrappleMapPlayerProps = CommonProps & {
 
 /** A self-contained canvas playing a transition, a sequence of steps, or showing a position. */
 export function GrappleMapPlayer(props: GrappleMapPlayerProps) {
-  const { db, view = DEFAULT_VIEW, playing = true, speed = 1, loop = true, controls = true } = props;
+  const { db, view = DEFAULT_VIEW, playing = true, speed = 1, loop = true, controls = true, follow = false } = props;
   const target =
     props.steps !== undefined
       ? ({ kind: "steps", steps: props.steps } as const)
@@ -38,7 +40,15 @@ export function GrappleMapPlayer(props: GrappleMapPlayerProps) {
   const frames = useGrappleMapFrames(db, target, view);
   return (
     <Canvas className={props.className} style={props.style} dpr={[1, 2]}>
-      <GrappleMapScene frames={frames} view={view} playing={playing} speed={speed} loop={loop} controls={controls} />
+      <GrappleMapScene
+        frames={frames}
+        view={view}
+        playing={playing}
+        speed={speed}
+        loop={loop}
+        controls={controls}
+        follow={follow}
+      />
     </Canvas>
   );
 }
