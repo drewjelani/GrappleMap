@@ -1,5 +1,6 @@
 // Views and camera presets, as data. Ports of src/headings.hpp, the view controls in
-// src/gm.js / src/search.js, and the cameras in src/images.cpp and src/graphdisplay.js.
+// src/gm.js / src/search.js, and the cameras in src/images.cpp and src/graphdisplay.js (the
+// legacy pages and mkpospages, removed from this fork; see the git history).
 //
 // Coordinates are the database's own (right-handed, y up), the same as the native C++ renderer
 // and the mkpospages thumbnails. Note: the legacy Babylon pages feed them to a left-handed

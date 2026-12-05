@@ -1,12 +1,26 @@
 # GrappleMap
 
-> **This fork** ([drewjelani/GrappleMap](https://github.com/drewjelani/GrappleMap)) keeps the
-> project building with current toolchains (emscripten 3.x, Boost >= 1.68) and publishes it at
-> https://bjj.drewjelani.com/grapplemap/. Changes from upstream: the VR and native GLFW
-> front-ends are removed, third-party JS is vendored (`vendor/`), there is a JSON export
-> ([doc/json-format.md](doc/json-format.md)), a `Dockerfile`, a round-trip test (`tests/`), and
-> CI that deploys to Cloudflare and publishes `ghcr.io/drewjelani/grapplemap{,-pospages}`.
-> Build instructions: [doc/dev.md](doc/dev.md). Upstream (Eelis/GrappleMap) is inactive.
+> **This fork** ([drewjelani/GrappleMap](https://github.com/drewjelani/GrappleMap)) publishes
+> GrappleMap at https://bjj.drewjelani.com/grapplemap/ and treats `GrappleMap.txt` as an imported
+> reference library. What's here now:
+>
+> - `GrappleMap.txt`, the database (upstream's, public domain), and `data/`, its stable ids.
+> - `web/`: a React app (search, position pages, composer, explorer; rendered live, no
+>   pre-rendered media), the `@grapplemap/data` and `@grapplemap/player` packages, and the
+>   **export v2** ([doc/json-format.md](doc/json-format.md)) and SQLite export
+>   ([doc/sqlite-format.md](doc/sqlite-format.md)), built with npm only. Exports are published on
+>   the rolling [`data-latest`](https://github.com/drewjelani/GrappleMap/releases/tag/data-latest)
+>   release.
+> - `src/`: upstream's C++, now only for the **wasm editor** (served unchanged at
+>   `/grapplemap/editor/`) and a few native tools used by its round-trip tests; built with CMake +
+>   emsdk in Docker, published on the [`editor-builds`](https://github.com/drewjelani/GrappleMap/releases/tag/editor-builds)
+>   release.
+> - CI (`.github/workflows/`) that tests everything and deploys to Cloudflare (an assets-only
+>   Worker, `cloudflare/`).
+>
+> Upstream's legacy pages, the position-page/thumbnail/video generators (mkpospages, mkvid) and
+> the native GLFW/VR front-ends are removed. Build instructions: [doc/dev.md](doc/dev.md).
+> Upstream (Eelis/GrappleMap) is inactive; the description below is upstream's.
 
 ## Introduction
 
@@ -38,19 +52,11 @@ The main interface for the database is the [website](http://eel.is/GrappleMap/),
 
   ![screenshot](http://eel.is/GrappleMap-extra/editor.png)
 
-In addition, there is:
-
-- a JSON export of the whole graph (`grapplemap-tojson`, format in
-  [doc/json-format.md](doc/json-format.md))
-
-- some utilities for making videos of scripted or randomly generated matches, like these:
+Upstream also had utilities for making videos of scripted or randomly generated matches, like
+these (not part of this fork any more):
 
   [![demo](https://img.youtube.com/vi/sdygmrlm-ck/0.jpg)](https://www.youtube.com/watch?v=sdygmrlm-ck)
   [![blenderdemo](https://img.youtube.com/vi/rC7zTBMPj1Y/0.jpg)](https://www.youtube.com/watch?v=rC7zTBMPj1Y)
-
-- a diff utility for summarizing changesets, e.g.:
-
-  [![diff](http://eel.is/GrappleMap-extra/diff-small.png)](http://eel.is/GrappleMap-extra/diff-big.png)
 
 ## FAQ
 

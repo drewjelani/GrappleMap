@@ -150,5 +150,6 @@ The legacy Babylon pages are left-handed and therefore show everything mirrored.
 
 `npm test` (from `web/`) runs Vitest. The tests build the v2 database in memory from the repo's
 `GrappleMap.txt` and `data/` (no C++ needed). The parity tests against the C++ exporter need
-`grapplemap.json` v1: set `GM_JSON` or put it at `<repo>/out/grapplemap.json` (Docker `site`
-target); without it they are skipped.
+`grapplemap.json` v1 from `grapplemap-tojson`: it is in the editor bundle (see
+[doc/dev.md](../../../doc/dev.md)) at `<repo>/out/editor-bundle/tojson/grapplemap.json`, the default
+path (or set `GM_JSON`); without it they are skipped. CI always runs them.

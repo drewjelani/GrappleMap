@@ -331,7 +331,9 @@ Equivalently, it is the 1-based line number of its last description line (a quir
 ## Changes from version 1
 
 Version 1 was `grapplemap.json`, written by the C++ `grapplemap-tojson` (`--db GrappleMap.txt
---output grapplemap.json`). The Docker `site` target still builds it while the C++ is in the repo.
+--output grapplemap.json`). It is no longer published or served; the editor bundle still carries
+it as the parity-test fixture (`tojson/grapplemap.json`, see doc/dev.md) while the C++ is in the
+repo.
 
 - Ids: array indices (`nodes[i].id`, `transitions[i].id`) became stable string ids. Endpoints are
   `{ position: id }` (were `{ node: index }`), and steps reference transition ids. v1 index *i*
@@ -353,7 +355,8 @@ Version 1 was `grapplemap.json`, written by the C++ `grapplemap-tojson` (`--db G
 - the TypeScript graph builder (`buildGraph`, a port of the C++ loader) gives exactly the C++
   graph: the same positions in the same order (named and unnamed), every pose and frame exact,
   the same endpoints and steps, reorientations within 1e-12 (`packages/data/test/parity.test.ts`,
-  against `grapplemap-tojson` output; skipped when that file is absent);
+  against `grapplemap-tojson` output from the editor bundle; skipped when that file is absent,
+  always run in CI);
 - v2's `legacy_index` *i* is v1's entity *i*, with the same tags, properties and steps;
 - every endpoint, with the rounded reorientations, satisfies the reorientation equation within
   the 4 cm tolerance;
@@ -362,5 +365,5 @@ Version 1 was `grapplemap.json`, written by the C++ `grapplemap-tojson` (`--db G
   renames, deletions, nudged poses) (`web/scripts/ids.test.ts`);
 - the loader validates every file it reads (`parseGrappleMapIndex`, `parseFramesFile`).
 
-`tests/roundtrip.sh` (the Docker `test` target) still checks the C++ side: loading and re-saving
+`tests/roundtrip.sh` (the Docker `test` stage of the editor build) still checks the C++ side: loading and re-saving
 reproduces `GrappleMap.txt` byte for byte, and v1 agrees with an independent Python decoder.

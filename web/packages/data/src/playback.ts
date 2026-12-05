@@ -62,7 +62,7 @@ export interface PlaybackFramesOptions {
 
 /**
  * Keyframes to play for a target, oriented the way the position pages and transition videos are
- * (src/mkpospages.cpp): players swapped back if the start endpoint swaps them, then the start
+ * (upstream's src/mkpospages.cpp, removed from this fork): players swapped back if the start endpoint swaps them, then the start
  * pose put in canonical orientation (see `canonicalReorientation`), centred at x = z = 0.
  * Sequences are joined seamlessly (`followSteps`). A position yields a single keyframe.
  *
