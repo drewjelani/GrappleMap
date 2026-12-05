@@ -165,3 +165,71 @@ export function followSteps(db: GrappleMapDb, steps: readonly Step[], options: F
   if (options.center ?? true) out = centerPoses(out);
   return out;
 }
+
+/**
+ * A random drill (gm.js `random_path`): start at a random node and keep taking random outgoing
+ * steps (never the same transition twice in a row) until the sequence has at least `minFrames`
+ * keyframes at playback density (non-detailed transitions count double, as in the composer).
+ * Restarts from a new random node at dead ends. `random` returns values in [0, 1).
+ */
+export function randomPath(db: GrappleMapDb, minFrames = 64, random: () => number = Math.random): Step[] {
+  const pick = (n: number) => Math.min(Math.floor(random() * n), n - 1);
+  const framesOf = (s: Step) => {
+    const t = getTransition(db, s.transition);
+    return t.detailed ? t.frames.length : t.frames.length * 2 - 1;
+  };
+  let steps: Step[] = [];
+  let frames = 0;
+  let node = pick(db.nodes.length);
+  // Guard against graphs without any usable cycle: give up after a generous number of tries.
+  for (let tries = 0; frames < minFrames && tries < 100_000; tries++) {
+    const choices = getNode(db, node).outgoing;
+    const step = choices.length > 0 ? (choices[pick(choices.length)] as Step) : null;
+    const last = steps[steps.length - 1];
+    if (step && (!last || last.transition !== step.transition)) {
+      steps.push(step);
+      frames += framesOf(step);
+      node = stepTo(db, step).node;
+    } else if (!step || choices.length === 1) {
+      steps = [];
+      frames = 0;
+      node = pick(db.nodes.length);
+    }
+  }
+  return steps;
+}
+
+export interface SubgraphEdge {
+  transition: number;
+  from: number;
+  to: number;
+}
+
+/**
+ * The explorer's graph (explorer.js `node_selection_changed`): the selected nodes, plus (with
+ * `expand`) every node one transition away from a selected node, and all transitions whose two
+ * endpoints are in that set. Nodes in first-seen order (selection first), edges by transition id.
+ */
+export function explorerSubgraph(
+  db: GrappleMapDb,
+  selected: readonly number[],
+  options: { expand?: boolean } = {},
+): { nodes: number[]; edges: SubgraphEdge[] } {
+  const set = new Set<number>();
+  const nodes: number[] = [];
+  const add = (n: number) => {
+    if (!set.has(n)) {
+      set.add(n);
+      nodes.push(n);
+    }
+  };
+  for (const n of selected) {
+    getNode(db, n);
+    add(n);
+  }
+  if (options.expand ?? true) for (const n of selected) for (const x of neighbours(db, n)) add(x.node);
+  const edges: SubgraphEdge[] = [];
+  for (const t of db.transitions)
+    if (set.has(t.from.node) && set.has(t.to.node)) edges.push({ transition: t.id, from: t.from.node, to: t.to.node });
+  return { nodes, edges };
+}

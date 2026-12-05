@@ -64,6 +64,9 @@ grapplemap.json (tested for every pose of every named node and transition).
 - `grow(db, start, pred): number[]` (explorer's region growing)
 - `isConnectedPath(db, steps)`, `parseSteps("12,-34")`, `formatSteps(steps)` (composer URLs)
 - `followSteps(db, steps, { mirror?, center = true }): Pose[]` — one seamless keyframe sequence
+- `randomPath(db, minFrames = 64, random?)` — a random connected drill (composer's random drill)
+- `explorerSubgraph(db, selected, { expand = true })` — `{ nodes, edges }`: the selection, plus
+  (with `expand`) its neighbours, and every transition between them (explorer graph)
 
 ### Playback (`playback.ts`)
 
