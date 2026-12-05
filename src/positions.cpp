@@ -66,8 +66,8 @@ inline array<PlayerJoint, joint_count * 2> make_playerJoints()
 {
 	array<PlayerJoint, joint_count * 2> r;
 	unsigned i = 0;
-	foreach (n : playerNums())
-		foreach (j : joints)
+	for (auto && n : playerNums())
+		for (auto && j : joints)
 			r[i++] = {n, j};
 	return r;
 }
@@ -129,7 +129,7 @@ PositionReorientation compose(PositionReorientation const a, PositionReorientati
 
 Position mirror(Position p) // formalized
 {
-	foreach (j : playerJoints) p[j] = mirror(p[j]);
+	for (auto && j : playerJoints) p[j] = mirror(p[j]);
 	swapLimbs(p[player0]);
 	swapLimbs(p[player1]);
 	return p;
@@ -143,7 +143,7 @@ Player spring(Player const & p, optional<Joint> fixed_joint)
 {
 	Player r = p;
 
-	foreach (j : joints)
+	for (auto && j : joints)
 	{
 		if (j == fixed_joint) continue;
 
@@ -152,7 +152,7 @@ Player spring(Player const & p, optional<Joint> fixed_joint)
 				return std::max(-.3, std::min(.3, distance / 3 + distance * distance * distance));
 			};
 
-		foreach (s : limbs())
+		for (auto && s : limbs())
 		{
 			if (s.ends[0] == j)
 			{
@@ -184,7 +184,7 @@ void spring(Position & pos, optional<PlayerJoint> j)
 {
 	apply_limits(pos);
 
-	foreach (player : playerNums())
+	for (auto && player : playerNums())
 	{
 		optional<Joint> fixed_joint;
 		if (j && j->player == player) fixed_joint = j->joint;
@@ -295,7 +295,7 @@ pair<PlayerJoint, double> closest_joint(Position const & p, V3 const v)
 	double d = 100000;
 	PlayerJoint r{};
 
-	foreach(j : playerJoints)
+	for (auto && j : playerJoints)
 	{
 		double dd = distanceSquared(p[j], v);
 		if (dd < d) { r = j; d = dd; }
@@ -313,7 +313,7 @@ optional<PlayerJoint> closest_joint(Position const & p, V3 const v, double const
 
 void apply_limits(Position & p)
 {
-	foreach (j : playerJoints)
+	for (auto && j : playerJoints)
 	{
 		p[j].y = std::max(jointDefs[j.joint].radius, p[j].y);
 		p[j].x = std::max(-2., std::min(2., p[j].x));

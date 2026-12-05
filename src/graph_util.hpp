@@ -203,7 +203,7 @@ inline vector<Reoriented<Reversible<SegmentInSequence>>>
 {
 	vector<Reoriented<Reversible<SegmentInSequence>>> v;
 
-	foreach (seg : segments(g[**step]))
+	for (auto && seg : segments(g[**step]))
 		v.push_back(Reoriented<Reversible<SegmentInSequence>>
 			{ {{**step, seg}, step->reverse}
 			, step.reorientation

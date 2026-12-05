@@ -63,8 +63,6 @@ namespace GrappleMap
 		return r;
 	}
 
-	#define foreach(...) for(auto && __VA_ARGS__)
-
 	[[noreturn]] inline void error(string const & s) { throw runtime_error(s); }
 
 	inline string replace_all(string s, string what, string with)
@@ -102,7 +100,7 @@ namespace GrappleMap
 	{
 		bool first = true;
 		string r;
-		foreach(x : rng)
+		for (auto && x : rng)
 		{
 			if (first) first = false; else r += sep;
 			r += x;
@@ -151,7 +149,7 @@ namespace GrappleMap
 	vector<T> & operator+=(vector<T> & v, vector<T> const & w)
 	{
 		v.reserve(v.size() + w.size());
-		foreach (x : w) v.push_back(x);
+		for (auto && x : w) v.push_back(x);
 		return v;
 	}
 

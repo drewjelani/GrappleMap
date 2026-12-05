@@ -49,7 +49,7 @@ namespace
 
 		Position p;
 
-		foreach (j : playerJoints)
+		for (auto && j : playerJoints)
 			p[j] = {g() - 2, g(), g() - 2};
 
 		return p;
@@ -128,7 +128,7 @@ namespace
 				s += base62digits[i % 62];
 			};
 
-		foreach (j : playerJoints)
+		for (auto && j : playerJoints)
 		{
 			g(p[j].x + 2);
 			g(p[j].y);
@@ -145,8 +145,8 @@ namespace
 
 	ostream & operator<<(ostream & o, Sequence const & s)
 	{
-		foreach (l : s.description) o << l << '\n';
-		foreach (p : s.positions) o << p;
+		for (auto && l : s.description) o << l << '\n';
+		for (auto && p : s.positions) o << p;
 		return o;
 	}
 }
@@ -179,7 +179,7 @@ void writeIndex(string const filename, Graph const & g, string const & dbHash)
 {
 	std::ofstream f(filename);
 	f << dbHash << '\n';
-	foreach(n : seqnums(g))
+	for (auto && n : seqnums(g))
 		f << g[n].from->index << ' ' << g[n].to->index << ' ';
 }
 
@@ -218,7 +218,7 @@ Graph loadGraph(string const filename)
 
 	auto const is_pos = [&](Sequence const & s){ return s.positions.size() == 1; };
 
-	foreach (e : edges)
+	for (auto && e : edges)
 		if (is_pos(e))
 			pp.push_back(NamedPosition{e.positions.front(), e.description, e.line_nr});
 	
@@ -240,14 +240,14 @@ void save(Graph const & g, string const filename)
 
 void save(Graph const & g, std::ostream & o)
 {
-	foreach(n : nodenums(g))
+	for (auto && n : nodenums(g))
 		if (!g[n].description.empty())
 		{
-			foreach (l : g[n].description) o << l << '\n';
+			for (auto && l : g[n].description) o << l << '\n';
 			o << g[n].position;
 		}
 
-	foreach(s : seqnums(g)) o << g[s];
+	for (auto && s : seqnums(g)) o << g[s];
 }
 
 Path readScene(Graph const & graph, string const filename)
@@ -268,7 +268,7 @@ Path readScene(Graph const & graph, string const filename)
 			{
 				if (prev_node)
 				{
-					foreach (step : graph[*prev_node].out)
+					for (auto && step : graph[*prev_node].out)
 						if (*to(step, graph) == *n)
 						{
 							path.push_back(step);
@@ -301,7 +301,7 @@ void todot(Graph const & graph, std::ostream & o, std::map<NodeNum, bool /* high
 {
 	o << "digraph G {rankdir=\"LR\";\n";
 
-	foreach (p : nodes)
+	for (auto && p : nodes)
 	{
 		NodeNum const n = p.first;
 		bool const highlight = p.second;
@@ -321,7 +321,7 @@ void todot(Graph const & graph, std::ostream & o, std::map<NodeNum, bool /* high
 		o << "</TD></TR></TABLE>>];\n";
 	}
 
-	foreach(s : seqnums(graph))
+	for (auto && s : seqnums(graph))
 	{
 		auto & e = graph[s];
 

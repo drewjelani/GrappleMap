@@ -64,10 +64,10 @@ namespace
 
 		glColor4f(1, 1, 1, 0.6);
 
-		foreach (seq : path)
+		for (auto && seq : path)
 		{
 			glBegin(GL_LINE_STRIP);
-				foreach (p : positions(forget_direction(seq), g))
+				for (auto && p : positions(forget_direction(seq), g))
 				{
 				
 					if (current_segment && to(*current_segment) == *p)
@@ -82,8 +82,8 @@ namespace
 		}
 		#ifdef USE_FTGL
 		if (camera && !style.font.Error())
-			foreach (seq : path)
-				foreach (p : positions(forget_direction(seq), g))
+			for (auto && seq : path)
+				for (auto && p : positions(forget_direction(seq), g))
 					renderText(
 						style.font,
 						world2screen(*camera, at(p, j, g)),
@@ -93,8 +93,8 @@ namespace
 		{
 			glPointSize(10);
 			glBegin(GL_POINTS);
-			foreach (seq : path)
-				foreach (v : joint_positions(forget_direction(seq), j, g))
+			for (auto && seq : path)
+				for (auto && v : joint_positions(forget_direction(seq), j, g))
 //				if (p.index != 0 && i.index != seq.positions.size() - 1)
 					glVertex(v);
 			glEnd();
@@ -109,9 +109,9 @@ namespace
 		Style const &,
 		vector<BasicVertex> & out)
 	{
-		foreach (sn : path)
+		for (auto && sn : path)
 		{
-			foreach (seg : segments(forget_direction(sn), g))
+			for (auto && seg : segments(forget_direction(sn), g))
 			{
 				auto color = (current_segment == *seg ? V3f{0,1,0} : V3f{1,1,1});
 				drawLine(
@@ -121,7 +121,7 @@ namespace
 			}
 		}
 
-		foreach (seq : path)
+		for (auto && seq : path)
 		{
 			for (Reoriented<PositionInSequence> p : positions(forget_direction(seq), g))
 			{
@@ -148,7 +148,7 @@ namespace
 		glDisable(GL_DEPTH_TEST);
 		glLineWidth(4);
 
-		foreach (v : viables)
+		for (auto && v : viables)
 		{
 			if (elem(*v.sequence, selection))
 			{
@@ -165,7 +165,7 @@ namespace
 			{
 				glBegin(GL_LINE_STRIP);
 
-				foreach (i : PosNum::range(v.begin, v.end))
+				for (auto && i : PosNum::range(v.begin, v.end))
 				{
 					glColor4f(1, 1, 0, std::max(0.0, 0.3 - v.depth(i) * 0.05));
 					glVertex(at(v.sequence * i, v.joint, graph));
@@ -196,11 +196,11 @@ namespace
 		Style const &,
 		vector<BasicVertex> & out)
 	{
-		foreach (v : viables)
+		for (auto && v : viables)
 		{
 			if (!elem(*v.sequence, selection))
 			{
-				foreach (seg : SegmentNum::range(SegmentNum{uint_fast8_t(v.begin.index)}, SegmentNum{uint_fast8_t(v.end.index - 1)}))
+				for (auto && seg : SegmentNum::range(SegmentNum{uint_fast8_t(v.begin.index)}, SegmentNum{uint_fast8_t(v.end.index - 1)}))
 					// todo: nasty
 				{
 					auto rs = v.sequence * seg;
@@ -214,7 +214,7 @@ namespace
 				}
 
 /* todo:
-				foreach (i : PosNum::range(v.begin, v.end))
+				for (auto && i : PosNum::range(v.begin, v.end))
 				{
 					glColor4f(1, 1, 0, std::max(0.0, 0.3 - v.depth(i) * 0.05));
 					glVertex(at(v.sequence * i, v.joint, graph));
@@ -379,7 +379,7 @@ void renderWindow(
 	PlayerDrawer const & playerDrawer,
 	function<void()> extraRender)
 {
-	foreach (v : views)
+	for (auto && v : views)
 	{
 		renderBasic(v, position, camera, colors,
 			left, bottom, width, height, style, playerDrawer);
@@ -426,7 +426,7 @@ size_t renderWindow(
 {
 	size_t num = 0;
 
-	foreach (v : views)
+	for (auto && v : views)
 	{
 		int
 			//x = left + v.x * width,
@@ -480,7 +480,7 @@ void renderScene(
 
 		if (browse_joint) colors[*browse_joint] = V3{1, 1, 0};
 
-		foreach (j : playerJoints)
+		for (auto && j : playerJoints)
 		{
 			if (elem(j, edit_joints)) colors[j] = V3{0, 1, 0};
 
@@ -503,7 +503,7 @@ void renderScene(
 	glColor(white);
 
 	glBegin(GL_POINTS);
-	//foreach (j : edit_joints) glVertex(position[j]);
+	//for (auto && j : edit_joints) glVertex(position[j]);
 	if (browse_joint) glVertex(position[*browse_joint]);
 	glEnd();
 }

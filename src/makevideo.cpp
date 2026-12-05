@@ -117,7 +117,7 @@ int main(int const argc, char const * const * const argv)
 
 		for (auto i = fr.begin(); i != fr.end(); ++i)
 		{
-			foreach (pos : i->second)
+			for (auto && pos : i->second)
 			{
 				camera.rotateHorizontal(-0.012);
 				camera.setOffset(cameraOffsetFor(pos));

@@ -46,7 +46,7 @@ void Graph::replace(PositionInSequence const pis, Position p, NodeModifyPolicy c
 
 				assert(basicallySame((*this)[*rn], p));
 
-				foreach (s : seqnums(*this))
+				for (auto && s : seqnums(*this))
 				{
 					auto && we = data[s];
 
@@ -161,7 +161,7 @@ void Graph::set(optional<SeqNum> const num, optional<Sequence> seq)
 	{
 		data[&Data::edges].erase(num->index);
 
-		foreach (n : nodenums(*this))
+		for (auto && n : nodenums(*this))
 			compute_in_out(n);
 	}
 }
@@ -212,7 +212,7 @@ optional<PosNum> Graph::erase(PositionInSequence pis)
 
 optional<Reoriented<NodeNum>> Graph::is_reoriented_node(Position const & p) const
 {
-	foreach(n : nodenums(*this))
+	for (auto && n : nodenums(*this))
 		if (auto r = is_reoriented(data->nodes[n.index].position, p))
 			return n * *r;
 
@@ -244,7 +244,7 @@ void Graph::compute_in_out(NodeNum const n)
 {
 	vector<Reversible<SeqNum>> in, out, in_out;
 
-	foreach (s : seqnums(*this))
+	for (auto && s : seqnums(*this))
 	{
 		ReorientedNode const
 			& from_ = (*this)[s].from,
@@ -278,16 +278,16 @@ void Graph::compute_in_out(NodeNum const n)
 
 Graph::Graph(vector<NamedPosition> pp, vector<Sequence> ss)
 {
-	foreach(p : pp)
+	for (auto && p : pp)
 	{
-		foreach(x : data->nodes)
+		for (auto && x : data->nodes)
 			if (!x.description.empty() && x.description == p.description)
 				error("multiple positions named \"" + x.description[0] + "\"");
 
 		data[&Data::nodes].push_back(Node(move(p)));
 	}
 
-	foreach (s : ss)
+	for (auto && s : ss)
 	{
 		ReorientedNode const
 			from = find_or_add(s.positions.front()),
@@ -295,7 +295,7 @@ Graph::Graph(vector<NamedPosition> pp, vector<Sequence> ss)
 		data[&Data::edges].push_back(Edge{from, to, move(s)});
 	}
 
-	foreach (n : nodenums(*this))
+	for (auto && n : nodenums(*this))
 		compute_in_out(n);
 
 	data.forget_past();
@@ -303,9 +303,9 @@ Graph::Graph(vector<NamedPosition> pp, vector<Sequence> ss)
 
 Graph::Graph(vector<NamedPosition> pp, vector<Sequence> ss, vector<pair<NodeNum, NodeNum>> index)
 {
-	foreach(p : pp)
+	for (auto && p : pp)
 	{
-		foreach(x : data->nodes)
+		for (auto && x : data->nodes)
 			if (!x.description.empty() && x.description == p.description)
 				error("multiple positions named \"" + x.description[0] + "\"");
 
@@ -341,7 +341,7 @@ Graph::Graph(vector<NamedPosition> pp, vector<Sequence> ss, vector<pair<NodeNum,
 		data[&Data::edges].push_back(Edge{from, to, move(s)});
 	}
 
-	foreach (n : nodenums(*this))
+	for (auto && n : nodenums(*this))
 		compute_in_out(n);
 
 	data.forget_past();

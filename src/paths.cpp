@@ -9,9 +9,9 @@ Frames smoothen(Frames f)
 {
 	Position last_pos = f[0].second[0];
 
-	foreach (x : f)
-	foreach (p : x.second)
-	foreach (j : playerJoints)
+	for (auto && x : f)
+	for (auto && p : x.second)
+	for (auto && j : playerJoints)
 	{
 		double const lag = std::min(0.83, 0.6 + p[j].y);
 		p[j] = last_pos[j] = last_pos[j] * lag + p[j] * (1 - lag);
@@ -36,7 +36,7 @@ Frames frames(Graph const & g, Path const & path, unsigned const frames_per_pos)
 	Frames r;
 	Reoriented<NodeNum> n = from(path.front(), g);
 
-	foreach (step : path)
+	for (auto && step : path)
 	{
 		pair<vector<Position>, Reoriented<NodeNum>> p =
 			follow(g, n, *step, frames_per_pos / (g[*step].detailed ? 2 : 1));
@@ -54,7 +54,7 @@ Frames frames(Graph const & g, Path const & path, unsigned const frames_per_pos)
 Frames frames(Graph const & g, vector<Path> const & script, unsigned const frames_per_pos)
 {
 	Frames full;
-	foreach (path : script) append(full, frames(g, path, frames_per_pos));
+	for (auto && path : script) append(full, frames(g, path, frames_per_pos));
 	return full;
 }
 
@@ -83,7 +83,7 @@ class PathFinder
 
 		auto * choices_end = choices.begin();
 
-		foreach (s : graph[*n].out)
+		for (auto && s : graph[*n].out)
 		{
 			if (std::find(scene.end() - std::min(scene.size(), Path::size_type(15ul)), scene.end(), s) != scene.end()) continue;
 
@@ -134,7 +134,7 @@ public:
 	explicit PathFinder(Graph const & g)
 		: graph(g)
 	{
-		foreach(n : nodenums(g))
+		for (auto && n : nodenums(g))
 			standing.push_back(is_tagged(g, "standing", n));
 	}
 
@@ -164,7 +164,7 @@ Scene randomScene(Graph const & g, SeqNum const start, size_t const size)
 	{
 		vector<pair<SeqNum, NodeNum>> choices;
 
-		foreach (s : m.at(node).second)
+		for (auto && s : m.at(node).second)
 		{
 			auto const to = g.to(s).node;
 			if (std::find(recent.begin(), recent.end(), to) == recent.end() || m.at(node).first.empty())
@@ -172,7 +172,7 @@ Scene randomScene(Graph const & g, SeqNum const start, size_t const size)
 		}
 
 		if (choices.empty())
-			foreach (s : m.at(node).first)
+			for (auto && s : m.at(node).first)
 				choices.push_back({s, g.from(s).node});
 
 		assert(!choices.empty());
@@ -197,7 +197,7 @@ Path randomScene(Graph const & g, NodeNum const start, size_t const size)
 	int worst_count = 0;
 	SeqNum worst_seq;
 	map<SeqNum, int> ss;
-	foreach (x : s)
+	for (auto && x : s)
 	{
 		auto const c = ++ss[*x];
 		if (c > worst_count)
@@ -231,8 +231,8 @@ vector<Path> paths_through(Graph const & g, Step s, unsigned in_size, unsigned o
 {
 	vector<Path> v;
 
-	foreach (pre : in_paths(g, *from(s, g), in_size))
-	foreach (post : out_paths(g, *to(s, g), out_size))
+	for (auto && pre : in_paths(g, *from(s, g), in_size))
+	for (auto && post : out_paths(g, *to(s, g), out_size))
 	{
 		Path path = pre;
 		path.push_back(s);
@@ -251,7 +251,7 @@ Frames demoFrames(Graph const & g, Step const s, unsigned const frames_per_pos)
 
 	cout << "Generating " << scenes.size() << " demo scenes.\n";
 
-	foreach (scene : scenes)
+	for (auto && scene : scenes)
 	{
 		Frames z = frames(g, scene, frames_per_pos);
 
@@ -276,8 +276,8 @@ vector<Path> in_paths(Graph const & g, NodeNum const node, unsigned size)
 
 	vector<Path> r;
 
-	foreach (x : is)
-		foreach (e : in_paths(g, *from(x, g), size - 1))
+	for (auto && x : is)
+		for (auto && e : in_paths(g, *from(x, g), size - 1))
 		{
 			e.push_back(x);
 			r.push_back(e);
@@ -296,8 +296,8 @@ vector<Path> out_paths(Graph const & g, NodeNum const node, unsigned size)
 
 	vector<Path> r;
 
-	foreach (x : os)
-		foreach (e : out_paths(g, *to(x, g), size - 1))
+	for (auto && x : os)
+		for (auto && e : out_paths(g, *to(x, g), size - 1))
 		{
 			e.insert(e.begin(), x);
 			r.push_back(e);

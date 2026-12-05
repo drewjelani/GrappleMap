@@ -35,12 +35,12 @@ namespace GrappleMap
 	{
 		vector<ImageView> vv;
 
-		foreach (h : headings())
-		foreach (b : {true, false})
+		for (auto && h : headings())
+		for (auto && b : {true, false})
 			vv.push_back(ImageView{b, h, {}});
 /*
-		foreach (p : playerNums())
-		foreach (b : {true, false})
+		for (auto && p : playerNums())
+		for (auto && b : {true, false})
 			vv.push_back(ImageView{b, {}, p});
 */
 		return vv;

@@ -50,11 +50,11 @@ namespace GrappleMap
 	{
 		vector<val> pl;
 
-		foreach (n : playerNums())
+		for (auto && n : playerNums())
 		{
 			vector<val> v;
 
-			foreach (j : joints)
+			for (auto && j : joints)
 				v.push_back(tojsval(p[n][j]));
 
 			pl.push_back(tojsval(v));
@@ -69,7 +69,7 @@ namespace GrappleMap
 
 		std::wstring_convert<std::codecvt_utf8<wchar_t>> convert;
 
-		foreach (l : desc) lines.push_back(convert.from_bytes(l));
+		for (auto && l : desc) lines.push_back(convert.from_bytes(l));
 
 		return range_tojsval(lines);
 	}
@@ -94,7 +94,7 @@ namespace GrappleMap
 
 		vector<val> frames;
 		if (!light)
-			foreach (pos : edge.positions) frames.push_back(tojsval(pos));
+			for (auto && pos : edge.positions) frames.push_back(tojsval(pos));
 
 		auto r = val::object();
 		r.set("id", s.index);
@@ -120,12 +120,12 @@ namespace GrappleMap
 	{
 	/*
 		set<string> disc;
-		foreach (p : query_for(graph, n))
+		for (auto && p : query_for(graph, n))
 			if (!p.second) disc.insert(p.first);
 	*/
 		vector<val> incoming, outgoing;
-		foreach (s : graph[n].in) incoming.push_back(tojsval(s));
-		foreach (s : graph[n].out) outgoing.push_back(tojsval(s));
+		for (auto && s : graph[n].in) incoming.push_back(tojsval(s));
+		for (auto && s : graph[n].out) outgoing.push_back(tojsval(s));
 
 		auto node = emscripten::val::object();
 
@@ -154,9 +154,9 @@ namespace GrappleMap
 	{
 		vector<val> nodes, transitions;
 
-		foreach (n : nodenums(g))
+		for (auto && n : nodenums(g))
 			nodes.push_back(to_elaborate_jsval(n, g, light));
-		foreach (s : seqnums(g))
+		for (auto && s : seqnums(g))
 			transitions.push_back(to_elaborate_jsval(s, g, light));
 
 		auto db = emscripten::val::object();
@@ -191,11 +191,11 @@ namespace GrappleMap
 	{
 		js << '[';
 
-		foreach (n : playerNums())
+		for (auto && n : playerNums())
 		{
 			js << '[';
 
-			foreach (j : joints)
+			for (auto && j : joints)
 			{
 				tojs(p[n][j], js);
 				js << ',';
@@ -223,7 +223,7 @@ namespace GrappleMap
 	void tojs(vector<string> const & v, std::ostream & js)
 	{
 		js << '[';
-		foreach(s : v)
+		for (auto && s : v)
 		{
 			js << '\'' << replace_all(replace_all(s, "\\", "\\\\"), "'", "\\'") << "',";
 		}
@@ -234,7 +234,7 @@ namespace GrappleMap
 	{
 		js << '[';
 		bool first = true;
-		foreach(s : v)
+		for (auto && s : v)
 		{
 			if (first) first = false; else js << ',';
 			js << '\'' << replace_all(s, "'", "\\'") << '\'';
@@ -250,7 +250,7 @@ namespace GrappleMap
 		js << ",from:"; tojs(edge.from, js);
 		js << ",to:"; tojs(edge.to, js);
 		js << ",frames:[";
-		foreach (pos : edge.positions)
+		for (auto && pos : edge.positions)
 		{
 			tojs(pos, js);
 			js << ',';
@@ -275,16 +275,16 @@ namespace GrappleMap
 	void tojs(Graph const & graph, std::ostream & js)
 	{
 		js << "nodes=[";
-		foreach (n : nodenums(graph))
+		for (auto && n : nodenums(graph))
 		{
 			set<string> disc;
-			foreach (p : query_for(graph, n))
+			for (auto && p : query_for(graph, n))
 				if (!p.second) disc.insert(p.first);
 
 			js << "{id:" << n.index << ",incoming:[";
-			foreach (s : graph[n].in) { tojs(s, js); js << ','; }
+			for (auto && s : graph[n].in) { tojs(s, js); js << ','; }
 			js << "],outgoing:[";
-			foreach (s : graph[n].out) { tojs(s, js); js << ','; }
+			for (auto && s : graph[n].out) { tojs(s, js); js << ','; }
 			js << "],position:";
 			tojs(graph[n].position, js);
 			js << ",description:'" << replace_all(desc(graph[n]), "'", "\\'") << "'";
@@ -299,7 +299,7 @@ namespace GrappleMap
 		js << "];\n\n";
 
 		js << "transitions=[";
-		foreach (s : seqnums(graph))
+		for (auto && s : seqnums(graph))
 		{
 			tojs(s, graph, js);
 			js << ",\n";

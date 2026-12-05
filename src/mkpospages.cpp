@@ -183,19 +183,19 @@ namespace
 
 		html << "</ul><h2>Dead ends</h2><ul>";
 
-		foreach(n : nodenums(g))
+		for (auto && n : nodenums(g))
 			if (g[n].out.empty())
 				html << "<li><a href='p" << n.index << "n.html'>" << nlspace(desc(g[n])) << "</a></li>";
 
 		html << "</ul><h2>Dead starts</h2><ul>";
 
-		foreach(n : nodenums(g))
+		for (auto && n : nodenums(g))
 			if (g[n].in.empty())
 				html << "<li><a href='p" << n.index << "n.html'>" << nlspace(desc(g[n])) << "</a></li>";
 
 		html << "</ul><h2>Untagged positions</h2><ul>";
 
-		foreach(n : nodenums(g))
+		for (auto && n : nodenums(g))
 			if (tags(g[n]).empty())
 				html << "<li><a href='p" << n.index << "n.html'>" << nlspace(desc(g[n])) << "</a></li>";
 
@@ -217,14 +217,14 @@ namespace
 			<< "<table style='display:inline-block;border:solid 1px' class='sortable'>"
 			<< "<tr><th>Tag</th><th>Positions</th><th>Transitions</th></tr>";
 
-		foreach(tag : tags(g))
+		for (auto && tag : tags(g))
 		{
 			set<NodeNum> s;
-			foreach(n : tagged_nodes(g, tag)) s.insert(n);
+			for (auto && n : tagged_nodes(g, tag)) s.insert(n);
 				// i can't figure out how to get the size of the tagged_nodes result directly
 
 			set<SeqNum> t;
-			foreach(n : tagged_sequences(g, tag)) t.insert(n);
+			for (auto && n : tagged_sequences(g, tag)) t.insert(n);
 
 			html
 				<< "<tr>"
@@ -240,7 +240,7 @@ namespace
 			<< "<table style='display:inline-block;border: solid 1px' class='sortable'>"
 			<< "<tr><th>Name</th><th>Incoming</th><th>Outgoing</th><th>Tags</th></tr>";
 
-		foreach(n : nodenums(g))
+		for (auto && n : nodenums(g))
 			html
 				<< "<tr>"
 				<< "<td><a href='position/" << n.index << "n.html'>" << nlspace(desc(g[n])) << "</a></td>"
@@ -255,13 +255,13 @@ namespace
 
 		html << "<table style='border: solid 1px' class='sortable'><tr><th>From</th><th>Via</th><th>To</th><th>Frames</th><th>Tags</th></tr>";
 
-		foreach(s : seqnums(g))
+		for (auto && s : seqnums(g))
 		{
 			set<string> tt = tags(g[s]);
 
 			{
 				set<string> const from_tags = tags(g[*g[s].from]);
-				foreach(t : tags(g[*g[s].to]))
+				for (auto && t : tags(g[*g[s].to]))
 					if (from_tags.find(t) != from_tags.end())
 						tt.insert(t);
 			}
@@ -285,7 +285,7 @@ namespace
 	{
 		string r;
 
-		foreach (l : g[sn].description)
+		for (auto && l : g[sn].description)
 			r += replace_all(replace_all(l, "'", "&#39;"), "\\n", " ") + '\n';
 
 		r += "(t" + to_string(sn.index);
@@ -299,7 +299,7 @@ namespace
 	{
 		string r;
 
-		foreach (l : g[n].description)
+		for (auto && l : g[n].description)
 			r += replace_all(replace_all(l, "'", "&#39;"), "\\n", " ") + '\n';
 
 		r += "(p" + to_string(n.index);
@@ -320,8 +320,8 @@ namespace
 	{
 		Position last_pos = v[0];
 
-		foreach (p : v)
-		foreach (j : playerJoints)
+		for (auto && p : v)
+		for (auto && j : playerJoints)
 		{
 			double const lag = std::min(0.55, 0.3 + p[j].y);
 			p[j] = last_pos[j] = last_pos[j] * lag + p[j] * (1 - lag);
@@ -414,7 +414,7 @@ namespace
 	{
 		cout << "Writing " << g.num_sequences() << " * 8 standalone transition gifs...   0%";
 
-		foreach (sn : seqnums(g))
+		for (auto && sn : seqnums(g))
 		{
 			if (!keep_running) break;
 
@@ -428,13 +428,13 @@ namespace
 			auto frames = frames_for_sequence(g, sn);
 
 			if (g[sn].from.reorientation.swap_players)
-				foreach (p : frames) swap_players(p);
+				for (auto && p : frames) swap_players(p);
 
 			auto const reo = canonical_reorientation_with_mirror(frames.front());
 
-			foreach (p : frames) p = reo(p);
+			for (auto && p : frames) p = reo(p);
 
-			foreach (v : views())
+			for (auto && v : views())
 				transition_gif(
 					mkimg, frames, v,
 					bg_color(top, bottom),
@@ -485,7 +485,7 @@ namespace
 
 			html << "<td style='text-align:center;vertical-align:top'><b>Incoming transitions</b><table>\n";
 
-			foreach (trans : ctx.incoming)
+			for (auto && trans : ctx.incoming)
 			{
 				auto const v = is_sweep(ctx.graph, *trans.step) ? xmirror(ctx.view) : ctx.view;
 
@@ -513,7 +513,7 @@ namespace
 
 			html << "<td style='text-align:center;vertical-align:top'><b>Outgoing transitions</b><table>";
 
-			foreach (trans : ctx.outgoing)
+			for (auto && trans : ctx.outgoing)
 			{
 				auto const v = is_sweep(ctx.graph, *trans.step) ? xmirror(ctx.view) : ctx.view;
 
@@ -541,7 +541,7 @@ namespace
 
 			int i = 0;
 
-			foreach (tag : tags(ctx.graph[ctx.n]))
+			for (auto && tag : tags(ctx.graph[ctx.n]))
 			{
 				if (i != 0)
 				{
@@ -560,7 +560,7 @@ namespace
 		void write_nav_links(Context const & ctx, ostream & html)
 		{
 			vector<string> v;
-			foreach(e : ctx.query)
+			for (auto && e : ctx.query)
 			{
 				v.push_back(e.first);
 				if (!e.second) v.back() = '-' + v.back();
@@ -601,7 +601,7 @@ namespace
 		{
 			map<NodeNum, bool> m;
 			m[ctx.n] = true;
-			foreach(nn : nodes_around(ctx.graph, set<NodeNum>{ctx.n}, 2, true /* no taps */))
+			for (auto && nn : nodes_around(ctx.graph, set<NodeNum>{ctx.n}, 2, true /* no taps */))
 				m[nn] = false;
 
 			std::ostringstream dotstream;
@@ -665,14 +665,14 @@ namespace
 
 			size_t longest_in = 0, longest_out = 0;
 
-			foreach (step : graph[n].in)
+			for (auto && step : graph[n].in)
 			{
 				auto v = frames_for_step(graph, step);
 
 				auto const this_side = to(step, graph);
 				auto const other_side = from(step, graph);
 
-				foreach (p : v) p = reo(inverse(this_side.reorientation)(p));
+				for (auto && p : v) p = reo(inverse(this_side.reorientation)(p));
 				assert(basicallySame(v.back(), reo(pos)));
 
 				auto const props = properties(graph[*step]);
@@ -692,7 +692,7 @@ namespace
 				longest_in = std::max(longest_in, v.size());
 			}
 
-			foreach (trans : incoming)
+			for (auto && trans : incoming)
 			{
 				auto const p = trans.frames.front();
 				trans.frames.insert(trans.frames.begin(), longest_in - trans.frames.size(), p);
@@ -701,14 +701,14 @@ namespace
 					to_string(n.index) + "in" + to_string(trans.step->index));
 			}
 
-			foreach (step : graph[n].out)
+			for (auto && step : graph[n].out)
 			{
 				auto v = frames_for_step(graph, step);
 
 				auto const this_side = from(step, graph);
 				auto const other_side = to(step, graph);
 
-				foreach (p : v) p = reo(inverse(this_side.reorientation)(p));
+				for (auto && p : v) p = reo(inverse(this_side.reorientation)(p));
 				assert(basicallySame(v.front(), reo(pos)));
 
 				auto const props = properties(graph[*step]);
@@ -717,7 +717,7 @@ namespace
 				longest_out = std::max(longest_out, v.size());
 			}
 
-			foreach (trans : outgoing)
+			for (auto && trans : outgoing)
 			{
 				auto const p = trans.frames.back();
 				trans.frames.insert(trans.frames.end(), longest_out - trans.frames.size(), p);
@@ -738,7 +738,7 @@ namespace
 			order_transitions(incoming);
 			order_transitions(outgoing);
 
-			foreach (v : views())
+			for (auto && v : views())
 			{
 				if (!keep_running) break;
 
@@ -797,7 +797,7 @@ int main(int const argc, char const * const * const argv)
 
 		cout << "Writing " << graph.num_nodes() << " position pages...   0%";
 
-		foreach (n : nodenums(graph))
+		for (auto && n : nodenums(graph))
 		{
 			if (!keep_running) break;
 

@@ -110,9 +110,9 @@ PerPlayerJoint<vector<Reoriented<SegmentInSequence>>>
 {
 	PerPlayerJoint<vector<Reoriented<SegmentInSequence>>> r;
 
-	foreach (candidate : make_vector(current) + neighbours(current, graph, true))
+	for (auto && candidate : make_vector(current) + neighbours(current, graph, true))
 		if (!selection || elem(candidate->sequence, *selection))
-			foreach (j : playerJoints)
+			for (auto && j : playerJoints)
 				if (viable(graph, candidate, j, camera))
 					r[j].push_back(candidate);
 

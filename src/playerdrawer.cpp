@@ -110,7 +110,7 @@ namespace
 
 	void fatTriangle(Position const & p, Joint const x, Joint y, Joint z)
 	{
-		foreach (n : playerNums())
+		for (auto && n : playerNums())
 		{
 			glColor(playerDefs[n].color);
 			fatTriangle(
@@ -131,7 +131,7 @@ namespace
 
 	void fatTriangle(Position const & p, Joint const x, Joint y, Joint z, std::vector<BasicVertex> & out)
 	{
-		foreach (n : playerNums())
+		for (auto && n : playerNums())
 		{
 			fatTriangle(playerDefs[n].color,
 				p[PlayerJoint{n, x}], jointDefs[x].radius,
@@ -157,7 +157,7 @@ void SphereDrawer::draw(V3 center, double radius, bool const fine, F out) const
 			out(center + v * radius, v);
 		};
 
-	foreach (t : mesh.second)
+	for (auto && t : mesh.second)
 	{
 		f(t.vertex[2]);
 		f(t.vertex[1]);
@@ -251,7 +251,7 @@ void PlayerDrawer::drawJoints(Position const & pos,
 	PerPlayerJoint<optional<V3>> const & colors,
 	optional<PlayerNum> const first_person_player) const
 {
-	foreach (pj : playerJoints)
+	for (auto && pj : playerJoints)
 	{
 		if (pj.player == first_person_player && pj.joint == Head) continue;
 
@@ -279,7 +279,7 @@ void PlayerDrawer::drawJoints(Position const & pos,
 	optional<PlayerNum> const first_person_player,
 	std::vector<BasicVertex> & out) const
 {
-	foreach (pj : playerJoints)
+	for (auto && pj : playerJoints)
 	{
 		if (pj.player == first_person_player && pj.joint == Head) continue;
 
@@ -305,12 +305,12 @@ void PlayerDrawer::drawJoints(Position const & pos,
 #ifndef EMSCRIPTEN
 void PlayerDrawer::drawLimbs(Position const & pos, optional<PlayerNum> const first_person_player) const
 {
-	foreach (p : playerNums())
+	for (auto && p : playerNums())
 	{
 		glColor(playerDefs[p].color);
 		Player const & player = pos[p];
 
-		foreach (l : limbs())
+		for (auto && l : limbs())
 			if (l.visible)
 			{
 				auto const a = l.ends[0], b = l.ends[1];
@@ -334,12 +334,12 @@ void PlayerDrawer::drawLimbs(Position const & pos, optional<PlayerNum> const fir
 void PlayerDrawer::drawLimbs(Position const & pos, optional<PlayerNum> const first_person_player,
 	vector<BasicVertex> & out) const
 {
-	foreach (p : playerNums())
+	for (auto && p : playerNums())
 	{
 		V3 const color = playerDefs[p].color;
 		Player const & player = pos[p];
 
-		foreach (l : limbs())
+		for (auto && l : limbs())
 			if (l.visible)
 			{
 				auto const a = l.ends[0], b = l.ends[1];

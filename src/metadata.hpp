@@ -63,7 +63,7 @@ namespace GrappleMap
 		return nodenums(g) | filtered(
 			[&g, q](NodeNum const n)
 			{
-				foreach (e : q)
+				for (auto && e : q)
 					if (is_tagged(g, e.first, n) != e.second)
 						return false;
 				return true;

@@ -6,16 +6,16 @@ namespace GrappleMap
 	{
 		TagQuery q;
 
-		foreach (t : tags(g[n]))
+		for (auto && t : tags(g[n]))
 			q.insert(make_pair(t, true));
 
 		while (q.size() < 10)
 		{
 			map<string, int> c;
 
-			foreach (m : match(g, q))
+			for (auto && m : match(g, q))
 				if (m != n)
-					foreach (t : tags(g[m]))
+					for (auto && t : tags(g[m]))
 						if (q.find(make_pair(t, true)) == q.end()
 							&& q.find(make_pair(t, false)) == q.end())
 							++c[t];
@@ -40,7 +40,7 @@ namespace GrappleMap
 
 		string const decl = "properties:";
 
-		foreach(line : desc)
+		for (auto && line : desc)
 		{
 			if (line.substr(0, decl.size()) == decl)
 			{
@@ -57,15 +57,15 @@ namespace GrappleMap
 	{
 		set<string> r;
 
-		foreach(n : nodenums(g)) foreach(t : tags(g[n])) r.insert(t);
-		foreach(s : seqnums(g)) foreach(t : tags(g[s])) r.insert(t);
+		for (auto && n : nodenums(g)) for (auto && t : tags(g[n])) r.insert(t);
+		for (auto && s : seqnums(g)) for (auto && t : tags(g[s])) r.insert(t);
 
 		return r;
 	}
 
 	optional<Step> step_by_desc(Graph const & g, string const & desc, optional<NodeNum> const from)
 	{
-		foreach(sn : seqnums(g))
+		for (auto && sn : seqnums(g))
 			if (replace_all(g[sn].description.front(), "\\n", " ") == desc
 				|| desc == "t" + std::to_string(sn.index))
 			{
@@ -83,7 +83,7 @@ namespace GrappleMap
 		if (desc.size() >= 2 && desc.front() == 'p' && all_digits(desc.substr(1)))
 			return NodeNum{uint16_t(std::stoul(desc.substr(1)))};
 
-		foreach(n : nodenums(g))
+		for (auto && n : nodenums(g))
 		{
 			auto const & d = g[n].description;
 			if (!d.empty() && replace_all(d.front(), "\\n", " ") == desc)
@@ -110,9 +110,9 @@ namespace GrappleMap
 
 		if (auto const line = line_desc(s))
 		{
-			foreach(n : nodenums(g))
+			for (auto && n : nodenums(g))
 				if (g[n].line_nr == *line) return NamedEntity(n);
-			foreach(s : seqnums(g))
+			for (auto && s : seqnums(g))
 				if (g[s].line_nr == *line) return NamedEntity(nonreversed(s));
 		}
 

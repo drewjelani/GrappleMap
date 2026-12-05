@@ -95,7 +95,7 @@ class ThreadPool
 		~ThreadPool()
 		{
 			jobs.finish();
-			foreach (w : workers) w.join();
+			for (auto && w : workers) w.join();
 		}
 
 		ThreadPool(ThreadPool const &) = delete;

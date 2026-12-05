@@ -19,7 +19,7 @@ namespace GrappleMap
 	{
 		auto a = val::array();
 		int i = 0;
-		foreach (x : v) a.set(i++, x);
+		for (auto && x : v) a.set(i++, x);
 		return a;
 	}
 

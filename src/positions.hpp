@@ -42,13 +42,13 @@ void spring(Position &, optional<PlayerJoint> = none);
 inline Position between(Position const & a, Position const & b, double s = 0.5 /* [0,1] */)
 {
 	Position r;
-	foreach (j : playerJoints) r[j] = a[j] + (b[j] - a[j]) * s;
+	for (auto && j : playerJoints) r[j] = a[j] + (b[j] - a[j]) * s;
 	return r;
 }
 
 inline bool basicallySame(Position const & a, Position const & b)
 {
-	foreach (j : playerJoints)
+	for (auto && j : playerJoints)
 		if (distanceSquared(a[j], b[j]) > 0.0016) return false;
 	return true;
 }
@@ -61,7 +61,7 @@ bool basicallySame(Position const & a, Position const & b, A const & ... more)
 
 inline Position apply(Reorientation const & r, Position p)
 {
-	foreach (j : playerJoints) p[j] = apply(r, p[j]);
+	for (auto && j : playerJoints) p[j] = apply(r, p[j]);
 	return p;
 }
 
@@ -152,7 +152,7 @@ inline V2 xzCenter(Position const & p) // formalized
 template<typename F>
 Position mapCoords(Position p, F f) // formalized
 {
-	foreach (j : playerJoints) p[j] = f(p[j]);
+	for (auto && j : playerJoints) p[j] = f(p[j]);
 	return p;
 }
 

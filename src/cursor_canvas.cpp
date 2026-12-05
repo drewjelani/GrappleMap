@@ -93,7 +93,7 @@ EMSCRIPTEN_BINDINGS(GrappleMap_cursor_canvas)
 		Application & w = *static_cast<Application *>(app.get()); // TODO: gross
 
 		if (optional<Reoriented<Step>> const step = go_to(NodeNum{nodeid}, app->editor))
-			foreach (sis : segments(*step, g))
+			for (auto && sis : segments(*step, g))
 				w.queue.push_back(sis);
 		else
 			w.reset();

@@ -87,7 +87,7 @@ namespace
 	{
 		o << '[';
 		bool first = true;
-		foreach (s : r)
+		for (auto && s : r)
 		{
 			if (!first) o << ',';
 			first = false;
@@ -132,11 +132,11 @@ namespace
 	void pose(std::ostream & o, Position const & p)
 	{
 		o << '[';
-		foreach (pl : playerNums())
+		for (auto && pl : playerNums())
 		{
 			if (pl != player0) o << ',';
 			o << '[';
-			foreach (j : joints)
+			for (auto && j : joints)
 			{
 				if (j != joints[0]) o << ',';
 				v3(o, p[pl][j], coord);
@@ -163,7 +163,7 @@ namespace
 	{
 		o << '[';
 		bool first = true;
-		foreach (s : v)
+		for (auto && s : v)
 		{
 			if (!first) o << ',';
 			first = false;
@@ -196,7 +196,7 @@ namespace
 		o << ",\"tags\":"; strs(o, tags(g));
 
 		o << ",\"nodes\":[" << nl;
-		foreach (n : nodenums(g))
+		for (auto && n : nodenums(g))
 		{
 			Graph::Node const & node = g[n];
 			if (n.index != 0) o << ',' << nl;
@@ -214,7 +214,7 @@ namespace
 		o << nl << ']';
 
 		o << ",\"transitions\":[" << nl;
-		foreach (s : seqnums(g))
+		for (auto && s : seqnums(g))
 		{
 			Graph::Edge const & e = g[s];
 			if (s.index != 0) o << ',' << nl;
@@ -230,7 +230,7 @@ namespace
 			o << ",\"to\":"; endpoint(o, e.to);
 			o << ",\"frames\":[";
 			bool first = true;
-			foreach (p : e.positions)
+			for (auto && p : e.positions)
 			{
 				if (!first) o << ',';
 				first = false;

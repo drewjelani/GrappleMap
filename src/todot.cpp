@@ -56,7 +56,7 @@ int main(int const argc, char const * const * const argv)
 		if (config->start)
 			nodes = set<NodeNum>{*config->start};
 		else if (config->tag)
-			foreach(n : tagged_nodes(g, *config->tag)) nodes.insert(n);
+			for (auto && n : tagged_nodes(g, *config->tag)) nodes.insert(n);
 				// todo: use boost's recent boost::range::insert that can insert into a set
 		else
 			nodes = set<NodeNum>(nodenums(g).begin(), nodenums(g).end());
@@ -64,7 +64,7 @@ int main(int const argc, char const * const * const argv)
 		nodes = grow(g, nodes, config->depth);
 
 		map<NodeNum, bool> m;
-		foreach(n : nodes) m[n] = false;
+		for (auto && n : nodes) m[n] = false;
 
 		todot(g, cout, m, 'n');
 	}

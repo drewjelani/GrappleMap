@@ -45,7 +45,7 @@ namespace GrappleMap
 		{
 			double t = 0;
 
-			foreach (s : p)
+			for (auto && s : p)
 			{
 				double const s_dur = duration(g[**s]);
 
@@ -74,7 +74,7 @@ namespace GrappleMap
 
 		if (desc.find(',') != string::npos)
 		{
-			foreach (x : path_from_desc(desc))
+			for (auto && x : path_from_desc(desc))
 				selection.push_back({x, PositionReorientation{}});
 		}
 		else */
@@ -122,7 +122,7 @@ namespace GrappleMap
 	{
 		Reoriented<NodeNum> n = from(selection.front(), graph);
 
-		foreach (s : in_sequences(n, graph))
+		for (auto && s : in_sequences(n, graph))
 			if (**s == sn)
 			{
 				selection.push_front(s);
@@ -131,7 +131,7 @@ namespace GrappleMap
 
 		n = to(selection.back(), graph);
 
-		foreach (s : out_sequences(n, graph))
+		for (auto && s : out_sequences(n, graph))
 			if (**s == sn)
 			{
 				selection.push_back(s);
@@ -213,7 +213,7 @@ namespace GrappleMap
 	{
 		flip(location.reorientation.mirror);
 
-		foreach (t : selection) flip(t.reorientation.mirror);
+		for (auto && t : selection) flip(t.reorientation.mirror);
 	}
 
 	void Editor::delete_keyframe()
@@ -342,7 +342,7 @@ namespace GrappleMap
 
 			auto i = v.begin();
 
-			foreach (p : positions(graph, seq))
+			for (auto && p : positions(graph, seq))
 			{
 				graph.replace(p, inverse(location.reorientation)(*i), Graph::NodeModifyPolicy::propagate);
 				++i;
@@ -464,7 +464,7 @@ namespace GrappleMap
 			e.set_selected(seq, true);
 			// todo: also try reverse
 
-		foreach (s : e.getSelection())
+		for (auto && s : e.getSelection())
 			if (**s == seq)
 			{
 				e.setLocation(from_loc(first_segment(s, g)));
@@ -484,7 +484,7 @@ namespace GrappleMap
 		Graph const & g = e.getGraph();
 		if (g[n].in_out.empty()) error("cannot go to unconnected node");
 
-		foreach (s : e.getSelection())
+		for (auto && s : e.getSelection())
 			if (n == *g[**s].from)
 			{
 				e.setLocation(from_loc(first_segment(s, g)));
@@ -497,7 +497,7 @@ namespace GrappleMap
 			}
 
 		if (optional<Reoriented<NodeNum>> cur = node(e.getGraph(), e.getLocation()))
-			foreach (trans : g[n].in_out)
+			for (auto && trans : g[n].in_out)
 				if (*to(trans, g) == **cur)
 				{
 					Reoriented<Step> const ding = follow2(g, *cur, *trans);
@@ -519,7 +519,7 @@ namespace GrappleMap
 	{
 		if (editor.playingBack()) return;
 
-		foreach (s : editor.getSelection())
+		for (auto && s : editor.getSelection())
 			if (**s == sis.sequence)
 			{
 				editor.setLocation(Location{sis, 0.5} * s.reorientation);
@@ -531,7 +531,7 @@ namespace GrappleMap
 	{
 		if (editor.playingBack()) return;
 
-		foreach (s : editor.getSelection())
+		for (auto && s : editor.getSelection())
 			if (**s == pis.sequence)
 			{
 				editor.setLocation(pos_loc(pis, editor.getGraph()) * s.reorientation);

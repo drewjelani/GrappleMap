@@ -25,7 +25,7 @@ namespace GrappleMap
 
 			optional<Best> best;
 
-			foreach (candidate : candidates)
+			for (auto && candidate : candidates)
 			{
 				V2 const
 					v = world2xy(camera, at(from(candidate), j, graph)),
@@ -106,7 +106,7 @@ namespace GrappleMap
 			d.nodes_changed.reserve(app.dirty.nodes_changed.size() + 5);
 			d.edges_changed.reserve(app.dirty.edges_changed.size() + 5);
 
-			foreach(n : nodenums(g))
+			for (auto && n : nodenums(g))
 				switch (g[n].modified)
 				{
 					case modified: d.nodes_changed.push_back(n); break;
@@ -114,7 +114,7 @@ namespace GrappleMap
 					default: break;
 				}
 
-			foreach(s : seqnums(g))
+			for (auto && s : seqnums(g))
 				switch (g[s].modified)
 				{
 					case modified: d.edges_changed.push_back(s); break;
@@ -238,7 +238,7 @@ namespace GrappleMap
 					}
 					else
 					{
-						foreach(rj : playerJoints)
+						for (auto && rj : playerJoints)
 						{
 							if (app.joints_to_edit == "whole_player" && rj.player != app.chosen_joint->player)
 								continue;
@@ -299,7 +299,7 @@ namespace GrappleMap
 				}
 				else
 				{
-					foreach(rj : playerJoints)
+					for (auto && rj : playerJoints)
 					{
 						if (app.joints_to_edit == "whole_player" && rj.player != app.chosen_joint->player)
 							continue;
@@ -401,7 +401,7 @@ namespace GrappleMap
 
 				Position p = w.editor.current_position();
 
-				foreach (j : playerJoints)
+				for (auto && j : playerJoints)
 				{
 					if (w.joints_to_edit == "whole_player" && j.player != w.chosen_joint->player)
 						continue;
@@ -453,8 +453,8 @@ namespace GrappleMap
 
 			if (!w.renderPlain())
 			{
-				if (w.edit_mode) foreach (j : playerJoints) colors[j] = white;
-				else foreach (j : playerJoints)
+				if (w.edit_mode) for (auto && j : playerJoints) colors[j] = white;
+				else for (auto && j : playerJoints)
 					if (!w.candidates[j].empty())
 						colors[j] = V3(white) * 0.4 + playerDefs[j.player].color * 0.6;
 
@@ -719,8 +719,8 @@ namespace GrappleMap
 			app.editor.set_selected(app.editor.getLocation()->segment.sequence, true);
 			app.editor.toggle_lock(true);
 
-			foreach (c : app.candidates.values)
-				foreach (x : c) x.clear();
+			for (auto && c : app.candidates.values)
+				for (auto && x : c) x.clear();
 
 			app.chosen_joint = none;
 			update_selection_gui(app);
@@ -741,7 +741,7 @@ namespace GrappleMap
 		{
 			auto a = emscripten::val::array();
 			int i = 0;
-			foreach (seq : editor_canvas->editor.getSelection())
+			for (auto && seq : editor_canvas->editor.getSelection())
 				a.set(i++, tojsval(**seq, editor_canvas->editor.getGraph()));
 			return a;
 		});
@@ -752,7 +752,7 @@ namespace GrappleMap
 			auto const & selection = editor_canvas->editor.getSelection();
 			vector<emscripten::val> items;
 			if (!selection.empty())
-				foreach (i : g[*from(selection.front(), g)].in)
+				for (auto && i : g[*from(selection.front(), g)].in)
 					items.push_back(tojsval(*i, g));
 			return tojsval(items);
 		});
@@ -763,7 +763,7 @@ namespace GrappleMap
 			auto const & selection = editor_canvas->editor.getSelection();
 			vector<emscripten::val> items;
 			if (!selection.empty())
-				foreach (o : g[*to(selection.back(), g)].out)
+				for (auto && o : g[*to(selection.back(), g)].out)
 					items.push_back(tojsval(*o, g));
 			return tojsval(items);
 		});
@@ -775,10 +775,10 @@ namespace GrappleMap
 			vector<emscripten::val>
 				nodes_added, nodes_changed, edges_added, edges_changed;
 
-			foreach(n : editor_canvas->dirty.nodes_added) nodes_added.push_back(tojsval(n, g));
-			foreach(n : editor_canvas->dirty.nodes_changed) nodes_changed.push_back(tojsval(n, g));
-			foreach(s : editor_canvas->dirty.edges_added) edges_added.push_back(tojsval(s, g));
-			foreach(s : editor_canvas->dirty.edges_changed) edges_changed.push_back(tojsval(s, g));
+			for (auto && n : editor_canvas->dirty.nodes_added) nodes_added.push_back(tojsval(n, g));
+			for (auto && n : editor_canvas->dirty.nodes_changed) nodes_changed.push_back(tojsval(n, g));
+			for (auto && s : editor_canvas->dirty.edges_added) edges_added.push_back(tojsval(s, g));
+			for (auto && s : editor_canvas->dirty.edges_changed) edges_changed.push_back(tojsval(s, g));
 
 			auto d = emscripten::val::object();
 			d.set("nodes_added", tojsval(nodes_added));

@@ -150,7 +150,7 @@ set<string> tags_in_desc(vector<string> const & desc)
 
 	string const decl = "tags:";
 
-	foreach(line : desc)
+	for (auto && line : desc)
 	{
 		if (line.substr(0, decl.size()) == decl)
 		{
@@ -165,7 +165,7 @@ set<string> tags_in_desc(vector<string> const & desc)
 
 bool connected(Graph const & g, NodeNum const a, set<NodeNum> const & s, bool const no_tap)
 {
-	foreach(b : s)
+	for (auto && b : s)
 		if (connected(g, a, b, no_tap)) return true;
 
 	return false;
@@ -178,13 +178,13 @@ bool is_tap(Sequence const & s)
 
 bool connected(Graph const & g, NodeNum const a, NodeNum const b, bool const no_tap)
 {
-	foreach (s : g[a].in)
+	for (auto && s : g[a].in)
 	{
 		if (no_tap && is_tap(g[*s])) continue;
 		if (*from(s, g) == b) return true;
 	}
 	
-	foreach (s : g[a].out)
+	for (auto && s : g[a].out)
 	{
 		if (no_tap && is_tap(g[*s])) continue;
 		if (*to(s, g) == b) return true;
@@ -197,7 +197,7 @@ std::set<NodeNum> grow(Graph const & g, std::set<NodeNum> const & nodes)
 {
 	auto r = nodes;
 
-	foreach(n : nodenums(g))
+	for (auto && n : nodenums(g))
 		if (connected(g, n, nodes, false)) { r.insert(n); break; }
 
 	return r;
@@ -218,7 +218,7 @@ set<NodeNum> nodes_around(Graph const & g, set<NodeNum> const & nodes, unsigned 
 	{
 		set<NodeNum> const prev = all;
 
-		foreach(n : nodenums(g))
+		for (auto && n : nodenums(g))
 			if (connected(g, n, prev, no_tap) && all.count(n) == 0)
 			{
 				all.insert(n);
@@ -248,10 +248,10 @@ vector<Reoriented<SegmentInSequence>> segments_around(ReorientedNode const & n, 
 {
 	vector<Reoriented<SegmentInSequence>> r;
 
-	foreach (x : in_segments(n, g))
+	for (auto && x : in_segments(n, g))
 		r.push_back(**x * x.reorientation);
 
-	foreach (x : out_segments(n, g))
+	for (auto && x : out_segments(n, g))
 		r.push_back(**x * x.reorientation);
 		
 	return r;

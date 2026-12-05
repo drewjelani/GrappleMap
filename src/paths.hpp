@@ -45,7 +45,7 @@ namespace GrappleMap
 	inline vector<Position> no_titles(Frames const & f)
 	{
 		vector<Position> r;
-		foreach (x : f) r += x.second;
+		for (auto && x : f) r += x.second;
 		return r;
 	}
 

@@ -9,7 +9,7 @@ namespace GrappleMap
 	{
 		string s;
 		bool first = true;
-		foreach(x : r)
+		for (auto && x : r)
 		{
 			if (first) first = false; else s += ", ";
 			s += x;
@@ -163,13 +163,13 @@ namespace GrappleMap
 		{
 			NodeNum c{0};
 
-			foreach (a : nodenums(ga))
+			for (auto && a : nodenums(ga))
 			{
 				diff.a_to_c[a] = c;
 
 				optional<CommonNode> common;
 
-				foreach (b : nodenums(gb))
+				for (auto && b : nodenums(gb))
 					if (common = compare_position(a, b))
 					{
 						diff.b_to_c[b] = c;
@@ -182,7 +182,7 @@ namespace GrappleMap
 				++c;
 			}
 
-			foreach (b : nodenums(gb))
+			for (auto && b : nodenums(gb))
 				if (!elem(b, diff.b_to_c))
 				{
 					diff.b_to_c[b] = c;
@@ -196,13 +196,13 @@ namespace GrappleMap
 		{
 			SeqNum c{0};
 
-			foreach (a : seqnums(ga))
+			for (auto && a : seqnums(ga))
 			{
 				diff.sa_to_c[a] = c;
 
 				optional<CommonEdge> common;
 
-				foreach (b : seqnums(gb))
+				for (auto && b : seqnums(gb))
 					if (common = compare_edge(a, b))
 					{
 						diff.sb_to_c[b] = c;
@@ -215,7 +215,7 @@ namespace GrappleMap
 				++c;
 			}
 
-			foreach (b : seqnums(gb))
+			for (auto && b : seqnums(gb))
 				if (!elem(b, diff.sb_to_c))
 				{
 					diff.sb_to_c[b] = c;
@@ -320,14 +320,14 @@ namespace GrappleMap
 	void print(DiffGraph const & diff, Graph const & ga, Graph const & gb, std::ostream & out)
 	{
 		out << "Nodes:\n";
-		foreach (x : diff.nodes)
+		for (auto && x : diff.nodes)
 		{
 			auto s = describe(x.second, ga, gb);
 			if (!s.empty()) out << s << '\n';
 		}
 
 		out << "Edges:\n";
-		foreach (x : diff.edges)
+		for (auto && x : diff.edges)
 		{
 			auto s = describe(x.second, ga, gb);
 			if (!s.empty()) out << s << '\n';
@@ -401,7 +401,7 @@ namespace GrappleMap
 
 		bool interesting(NodeNum const n) const
 		{
-			foreach (e : diff.edges)
+			for (auto && e : diff.edges)
 				if (interesting(e.second) &&
 					(n == diff.from(e.first) || n == diff.to(e.first)))
 					return true;
@@ -413,7 +413,7 @@ namespace GrappleMap
 		{
 			o << "digraph G {\n";
 
-			foreach (x : diff.nodes)
+			for (auto && x : diff.nodes)
 				if (interesting(x.first))
 				{
 					o << 'p' << x.first.index << " [";
@@ -422,7 +422,7 @@ namespace GrappleMap
 					o << "];\n";
 				}
 
-			foreach (x : diff.edges)
+			for (auto && x : diff.edges)
 				if (interesting(x.second))
 				{
 					o << diff.from(x.first) << " -> " << diff.to(x.first);

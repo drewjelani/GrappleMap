@@ -86,7 +86,7 @@ void ImageMaker::png(
 	glFlush();
 	glFinish();
 
-	foreach (p : buf) std::swap(p[0], p[2]);
+	for (auto && p : buf) std::swap(p[0], p[2]);
 
 	vector<boost::gil::rgb8_pixel_t> buf2(width * height);
 
@@ -173,7 +173,7 @@ void ImageMaker::make_mp4(
 			glFlush();
 			glFinish();
 
-			foreach (p : buf) std::swap(p[0], p[2]);
+			for (auto && p : buf) std::swap(p[0], p[2]);
 
 			video_generators.add_job(VideoGenerationJob
 				{ res_dir + "/store/" + filename
@@ -275,7 +275,7 @@ void ImageMaker::png(
 
 	glAccum(GL_RETURN, 1.0);
 
-	foreach (p : buf) std::swap(p[0], p[2]);
+	for (auto && p : buf) std::swap(p[0], p[2]);
 
 	vector<boost::gil::rgb8_pixel_t> buf2(width * height);
 
@@ -433,7 +433,7 @@ string ImageMaker::gif(
 			[&]
 			{
 				vector<double> ymaxes;
-				foreach (pos : frames)
+				for (auto && pos : frames)
 					ymaxes.push_back(std::max(.8, std::max(pos[player0][Head].y, pos[player1][Head].y)));
 				for (int i = 0; i != 10; ++i)
 					ymaxes = smoothen_v(ymaxes);
@@ -441,7 +441,7 @@ string ImageMaker::gif(
 				vector<pair<Position, Camera>> pcs;
 
 				int i = 0;
-				foreach (pos : frames)
+				for (auto && pos : frames)
 				{
 					auto qos = pos;
 					if (view.mirror) qos = mirror(pos);
@@ -475,7 +475,7 @@ string ImageMaker::gifs(
 		base_filename = to_string(boost::hash_value(frames)) + attrs,
 		ext_linkbase = base_linkname + attrs;
 
-	foreach (view : views())
+	for (auto && view : views())
 	{
 		string const
 			suffix = code(view) + string(".mp4"),
@@ -487,7 +487,7 @@ string ImageMaker::gifs(
 				[&]
 				{
 					vector<double> ymaxes;
-					foreach (pos : frames)
+					for (auto && pos : frames)
 						ymaxes.push_back(std::max(.8, std::max(pos[player0][Head].y, pos[player1][Head].y)));
 					for (int i = 0; i != 10; ++i)
 						ymaxes = smoothen_v(ymaxes);
@@ -495,7 +495,7 @@ string ImageMaker::gifs(
 					vector<pair<Position, Camera>> pcs;
 
 					int i = 0;
-					foreach (pos : frames)
+					for (auto && pos : frames)
 					{
 						double ymax = ymaxes[i];
 
