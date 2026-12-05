@@ -1,0 +1,20 @@
+# Copied to cloudflare/dist/_redirects by scripts/cf-prepare.sh (Workers static assets).
+#
+# Only the app's own routes fall back to its index.html (200 = rewrite, the URL stays). Everything
+# else that has no file is a real 404, so a missing legacy asset never gets the app's HTML back.
+# (res/* and legacy/res/* never get here: worker.js serves them, see wrangler.toml.)
+
+# The wasm editor moved from legacy/ to its permanent home.
+/grapplemap/legacy/editor/* /grapplemap/editor/:splat 301
+# One copy of the export (the legacy smoke test reads it relative to the legacy pages).
+/grapplemap/legacy/grapplemap.json /grapplemap/grapplemap.json 301
+
+# App routes (React Router), including the legacy URL forms:
+#   index.html?tag,-tag    composer/index.html?12,-34    explorer/index.html?600
+# (Old res/p123e.html position-page links are redirected to position/123 by worker.js.)
+/grapplemap/index.html /grapplemap/ 200
+/grapplemap/position/* /grapplemap/ 200
+/grapplemap/composer /grapplemap/ 200
+/grapplemap/composer/* /grapplemap/ 200
+/grapplemap/explorer /grapplemap/ 200
+/grapplemap/explorer/* /grapplemap/ 200

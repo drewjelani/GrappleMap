@@ -1,0 +1,4 @@
+# Copied to cloudflare/dist/_headers by scripts/cf-prepare.sh. The app's build assets have
+# content hashes in their names, so they can be cached forever.
+/grapplemap/assets/*
+  Cache-Control: public, max-age=31536000, immutable

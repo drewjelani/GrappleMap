@@ -238,7 +238,7 @@ test("perf: 40-thumbnail search page", async ({ page }, info) => {
 test.describe("combined site", () => {
   test.skip(!process.env.BASE_URL, "needs the combined Cloudflare layout (BASE_URL)");
 
-  // mkpospages media is not hosted (the app renders it live); the legacy search page still asks for it.
+  // mkpospages media: served from R2 in production (worker.js), absent under wrangler dev.
   const IGNORED = /\/res\//;
 
   for (const path of ["legacy/", "legacy/composer/", "legacy/explorer/", "legacy/example-drills.html", "editor/"]) {
@@ -272,13 +272,24 @@ test.describe("combined site", () => {
   });
 
   test("missing assets are real 404s, app routes are not", async ({ request }) => {
-    expect((await request.get("legacy/res/p1e320x240.png")).status()).toBe(404);
+    expect((await request.get("legacy/nope.js")).status()).toBe(404);
     expect((await request.get("assets/nope.js")).status()).toBe(404);
-    for (const p of ["position/3", "composer/?12", "explorer/?600", "index.html?side_control", "res/p3e.html"]) {
+    for (const p of ["position/3", "composer/?12", "explorer/?600", "index.html?side_control"]) {
       const r = await request.get(p);
       expect(r.status(), p).toBe(200);
       expect(await r.text(), p).toContain('<div id="root">');
     }
     expect((await request.get("grapplemap.json")).headers()["content-type"]).toContain("json");
+  });
+
+  test("old position-page links redirect to the app (worker.js)", async ({ request, page }) => {
+    const r = await request.get("res/p3W.html", { maxRedirects: 0 });
+    expect(r.status()).toBe(301);
+    expect(new URL(r.headers().location ?? "").pathname + new URL(r.headers().location ?? "").search).toBe(
+      "/grapplemap/position/3?v=W",
+    );
+    await page.goto("res/p3e.html");
+    await ready(page);
+    await expect(page).toHaveURL(/\/grapplemap\/position\/3$/);
   });
 });

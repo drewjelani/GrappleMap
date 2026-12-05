@@ -3,8 +3,13 @@
 # under res/ from R2 (worker.js). The rest of bjj.drewjelani.com is not routed here.
 #
 # The site is served under the /grapplemap/ base path, so the assets directory holds it at
-# dist/grapplemap/ (scripts/cf-prepare.sh builds that layout from the Docker `site` output).
-# The legacy pages only use relative URLs, so they work unchanged under the sub-path.
+# dist/grapplemap/. scripts/cf-prepare.sh builds that layout from the Docker `site` output and
+# the React app (web/app):
+#   /grapplemap/            the app (search, position/N, composer/, explorer/)
+#   /grapplemap/editor/     the wasm editor (unchanged)
+#   /grapplemap/legacy/     the legacy pages (relative URLs, so they work one level down)
+# dist/_redirects (from cloudflare/_redirects) rewrites the app's routes to its index.html and
+# redirects old legacy paths; dist/_headers sets caching for the app's hashed assets.
 name = "grapplemap"
 compatibility_date = "2026-12-01"
 workers_dev = false
@@ -20,12 +25,14 @@ binding = "ASSETS"
 run_worker_first = ["/grapplemap/res/*", "/grapplemap/legacy/res/*"]
 # /grapplemap -> /grapplemap/ (307), /grapplemap/editor -> /grapplemap/editor/, etc.
 html_handling = "auto-trailing-slash"
-# Anything else under /grapplemap* that isn't an asset is a plain 404.
+# No blanket SPA fallback: only the app routes listed in _redirects serve the app; anything else
+# under /grapplemap* that isn't an asset is a plain 404 (so a missing legacy asset never gets HTML).
 not_found_handling = "none"
 
 # mkpospages output (thumbnails, transition mp4s, position pages), dereferenced copy of
 # res/ uploaded from the unjelani pospages volume with rclone (see infra stack README).
-# Temporary: goes away when the React front end renders all of this live.
+# The app renders all of this live; only the legacy pages (/grapplemap/legacy/) still use it,
+# and old /grapplemap/res/p<N><view>.html links are redirected to the app (worker.js).
 [[r2_buckets]]
 binding = "MEDIA"
 bucket_name = "grapplemap-media"

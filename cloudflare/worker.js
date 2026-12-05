@@ -1,12 +1,20 @@
 // GrappleMap Worker: static assets for the site, plus the pre-rendered legacy media
-// (mkpospages output: res/*.png|mp4|html|svg) from the R2 bucket `grapplemap-media`.
+// (mkpospages output: res/*.png|mp4|html|svg) from the R2 bucket `grapplemap-media`, for the
+// legacy pages; old top-level position-page links are redirected to the app instead.
 // Only /grapplemap/res/* and /grapplemap/legacy/res/* reach this script (run_worker_first);
 // everything else is served straight from static assets.
 const MEDIA_PATH = /^\/grapplemap\/(?:legacy\/)?res\/(.+)$/;
+// Old position-page links outside legacy/ (res/p123e.html) go to the app's live position page.
+const POSITION_PAGE = /^\/grapplemap\/res\/p(\d+)([nesw])\.html$/i;
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const page = url.pathname.match(POSITION_PAGE);
+    if (page) {
+      const view = page[2] === "e" ? "" : `?v=${page[2]}`;
+      return Response.redirect(new URL(`/grapplemap/position/${page[1]}${view}`, url).toString(), 301);
+    }
     const match = url.pathname.match(MEDIA_PATH);
     if (!match) return env.ASSETS.fetch(request);
     if (request.method !== "GET" && request.method !== "HEAD") {
