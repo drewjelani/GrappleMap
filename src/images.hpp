@@ -112,7 +112,7 @@ struct VideoGenerationJob
 	fs::path output_file;
 	size_t num_frames;
 	unsigned width, height;
-	vector<boost::gil::rgb8_pixel_t> tiled_frames;
+	vector<boost::gil::rgba8_pixel_t> tiled_frames;
 };
 
 void process(VideoGenerationJob const &, size_t thread_id);

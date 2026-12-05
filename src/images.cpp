@@ -60,7 +60,7 @@ void ImageMaker::png(
 	vector<View> const & view,
 	unsigned const grid_size, unsigned const grid_line_width)
 {
-	vector<boost::gil::rgb8_pixel_t> buf(width*2 * height*2);
+	vector<boost::gil::rgba8_pixel_t> buf(width*2 * height*2);
 
 	if (!OSMesaMakeCurrent(ctx.context, buf.data(), GL_UNSIGNED_BYTE, width*2, height*2))
 		error("OSMesaMakeCurrent");
@@ -85,8 +85,6 @@ void ImageMaker::png(
 
 	glFlush();
 	glFinish();
-
-	for (auto && p : buf) std::swap(p[0], p[2]);
 
 	vector<boost::gil::rgb8_pixel_t> buf2(width * height);
 
@@ -143,7 +141,7 @@ void ImageMaker::make_mp4(
 				fullwidth = columns * aawidth,
 				fullheight = rows * aaheight;
 
-			vector<boost::gil::rgb8_pixel_t> buf(fullwidth * fullheight);
+			vector<boost::gil::rgba8_pixel_t> buf(fullwidth * fullheight);
 
 			if (!OSMesaMakeCurrent(ctx.context, buf.data(), GL_UNSIGNED_BYTE, fullwidth, fullheight))
 				error("OSMesaMakeCurrent");
@@ -173,9 +171,7 @@ void ImageMaker::make_mp4(
 			glFlush();
 			glFinish();
 
-			for (auto && p : buf) std::swap(p[0], p[2]);
-
-			video_generators.add_job(VideoGenerationJob
+					video_generators.add_job(VideoGenerationJob
 				{ res_dir + "/store/" + filename
 				, n, width, height
 				, std::move(buf) });
@@ -241,7 +237,7 @@ void ImageMaker::png(
 	vector<View> const & view,
 	unsigned const grid_size, unsigned const grid_line_width)
 {
-	vector<boost::gil::rgb8_pixel_t> buf(width*2 * height*2);
+	vector<boost::gil::rgba8_pixel_t> buf(width*2 * height*2);
 
 	if (!OSMesaMakeCurrent(ctx.context, buf.data(), GL_UNSIGNED_BYTE, width*2, height*2))
 		error("OSMesaMakeCurrent");
@@ -274,8 +270,6 @@ void ImageMaker::png(
 	}
 
 	glAccum(GL_RETURN, 1.0);
-
-	for (auto && p : buf) std::swap(p[0], p[2]);
 
 	vector<boost::gil::rgb8_pixel_t> buf2(width * height);
 
@@ -522,7 +516,7 @@ string ImageMaker::gifs(
 
 ImageMaker::ImageMaker(Graph const & g, string rd)
 	: graph(g)
-	, ctx(OSMesaCreateContextExt(OSMESA_RGB, 16, 0, 16, nullptr))
+	, ctx(OSMesaCreateContextExt(OSMESA_RGBA, 24, 0, 16, nullptr))
 	, video_generators(1)
     , res_dir(rd)
 {
