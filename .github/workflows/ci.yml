@@ -92,21 +92,31 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - run: npm ci
 
       - run: npx playwright install --with-deps chromium
 
-      - name: Lay out Cloudflare assets
-        run: scripts/cf-prepare.sh out
+      - name: Build the web app (web/app)
+        working-directory: web
+        env:
+          GM_JSON: ${{ github.workspace }}/out/grapplemap.json
+        run: |
+          npm ci
+          npx tsc -b
+          npm run build -w @grapplemap/app
+
+      - name: Lay out Cloudflare assets (app + legacy/ + editor/)
+        run: scripts/cf-prepare.sh out web/app/dist
 
       - name: Smoke test (wrangler dev, /grapplemap/)
         run: |
           npx wrangler dev --config cloudflare/wrangler.toml --port 8787 > wrangler-dev.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8787/grapplemap/ && break; sleep 1; done
-          BASE_URL=http://localhost:8787/grapplemap/ npm run smoke
+          BASE_URL=http://localhost:8787/grapplemap/legacy/ npm run smoke
+          (cd web/app && BASE_URL=http://localhost:8787/grapplemap/ npx playwright test)
 
       - name: Smoke test (Caddy image, /)
         run: |
@@ -124,6 +134,7 @@ jobs:
           name: smoke-failure
           path: |
             test-results/
+            web/app/test-results/
             wrangler-dev.log
           if-no-files-found: ignore
 

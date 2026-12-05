@@ -1,9 +1,9 @@
 name: web
 
-# The TypeScript side (web/): @grapplemap/data, @grapplemap/player, the demo, and the
+# The TypeScript side (web/): @grapplemap/data, @grapplemap/player, the demo, the app, and the
 # grapplemap.json / grapplemap.sqlite exports. Every push and PR: build grapplemap.json (Docker
 # `site` target), then Biome, typecheck, Vitest (incl. decoder parity with tojson), build, the
-# demo's Playwright test, and the SQLite export. Pushes to master also refresh the rolling
+# demo's and the app's Playwright tests, and the SQLite export. Pushes to master also refresh the rolling
 # `data-latest` release with both files.
 
 on:
@@ -82,12 +82,12 @@ jobs:
       - name: Vitest
         run: npm test
 
-      - name: Build packages + demo
+      - name: Build packages + demo + app
         run: npm run build
 
       - run: npx playwright install --with-deps chromium
 
-      - name: Playwright (demo)
+      - name: Playwright (demo + app)
         run: npm run e2e
 
       - name: Build grapplemap.sqlite
@@ -106,7 +106,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: web-test-failure
-          path: web/packages/demo/test-results/
+          path: |
+            web/packages/demo/test-results/
+            web/app/test-results/
           if-no-files-found: ignore
 
   release:
