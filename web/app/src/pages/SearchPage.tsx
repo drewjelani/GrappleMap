@@ -11,7 +11,7 @@ import {
   type TagRefinement,
   tagRefinements,
 } from "@grapplemap/data";
-import { useMemo } from "react";
+import { useDeferredValue, useMemo } from "react";
 import styles from "../components/components.module.css";
 import { Pager } from "../components/Pager.tsx";
 import { ThumbCard } from "../components/ThumbCard.tsx";
@@ -25,6 +25,7 @@ import {
   positionQuery,
   type SearchState,
 } from "../lib/urls.ts";
+import { useDebouncedText } from "../lib/useDebouncedText.ts";
 import { useQueryState } from "../lib/useQueryState.ts";
 import page from "./pages.module.css";
 
@@ -91,9 +92,15 @@ function title(db: GrappleMapDb, kind: "p" | "t", id: number): string {
 export default function SearchPage() {
   const db = useDb();
   const [state, setState] = useQueryState(parseSearchQuery, formatSearchQuery);
+  // The text box is local state, debounced into the URL; results follow it right away (deferred,
+  // so typing stays responsive).
+  const [text, setText, flushText] = useDebouncedText(state.text, (t) =>
+    setState({ ...state, text: t, positionPage: 0, transitionPage: 0 }),
+  );
+  const searchText = useDeferredValue(text);
   const query: SearchQuery = useMemo(
-    () => ({ tags: state.tags, substrings: parseSubstrings(state.text) }),
-    [state.tags, state.text],
+    () => ({ tags: state.tags, substrings: parseSubstrings(searchText) }),
+    [state.tags, searchText],
   );
   const results = useMemo(
     () => ({ nodes: searchNodes(db, query), transitions: searchTransitions(db, query) }),
@@ -102,8 +109,15 @@ export default function SearchPage() {
   const refinements = useMemo(() => tagRefinements(db, query, results), [db, query, results]);
 
   const update = (patch: Partial<SearchState>) => {
-    const filtersChanged = "tags" in patch || "text" in patch;
-    setState({ ...state, ...(filtersChanged ? { positionPage: 0, transitionPage: 0 } : {}), ...patch });
+    // Any other change carries the text box's current (possibly not yet committed) text along.
+    const current = flushText();
+    const filtersChanged = "tags" in patch || current !== state.text;
+    setState({
+      ...state,
+      text: current,
+      ...(filtersChanged ? { positionPage: 0, transitionPage: 0 } : {}),
+      ...patch,
+    });
   };
   const included = state.tags.filter((t) => t.include);
   const excluded = state.tags.filter((t) => !t.include);
@@ -137,8 +151,8 @@ export default function SearchPage() {
             id="search-text"
             type="search"
             placeholder="e.g. kimura"
-            value={state.text}
-            onChange={(e) => update({ text: e.target.value })}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
             className={page.textInput}
           />
         </div>

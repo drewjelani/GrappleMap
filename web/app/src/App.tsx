@@ -1,13 +1,19 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { NavLink, Route, Routes } from "react-router";
 import styles from "./App.module.css";
 import { DbProvider } from "./db.tsx";
 import { ThumbnailCanvas } from "./thumbs/ThumbnailCanvas.tsx";
 
-const SearchPage = lazy(() => import("./pages/SearchPage.tsx"));
-const PositionPage = lazy(() => import("./pages/PositionPage.tsx"));
-const ComposerPage = lazy(() => import("./pages/ComposerPage.tsx"));
-const ExplorerPage = lazy(() => import("./pages/ExplorerPage.tsx"));
+const pages = {
+  search: () => import("./pages/SearchPage.tsx"),
+  position: () => import("./pages/PositionPage.tsx"),
+  composer: () => import("./pages/ComposerPage.tsx"),
+  explorer: () => import("./pages/ExplorerPage.tsx"),
+};
+const SearchPage = lazy(pages.search);
+const PositionPage = lazy(pages.position);
+const ComposerPage = lazy(pages.composer);
+const ExplorerPage = lazy(pages.explorer);
 const LegacyPositionRedirect = lazy(() => import("./pages/LegacyPositionRedirect.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
@@ -58,6 +64,11 @@ function Loading({ error }: { error: string | null }) {
 }
 
 export function App() {
+  // Navigation isn't wrapped in a transition (see main.tsx), so fetch the other pages' (small)
+  // chunks up front instead of flashing the Suspense fallback on the first visit to each.
+  useEffect(() => {
+    for (const load of Object.values(pages)) void load();
+  }, []);
   return (
     <>
       <Header />

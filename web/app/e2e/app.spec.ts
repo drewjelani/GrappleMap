@@ -5,8 +5,8 @@ import { countPixels, decodePng } from "../../packages/demo/e2e/png.ts";
 // Runs against `vite preview` (default) or the combined Cloudflare layout (BASE_URL, wrangler dev).
 
 interface Json {
-  nodes: { id: number; name: string | null; outgoing: unknown[]; tags: string[] }[];
-  transitions: unknown[];
+  nodes: { id: number; name: string | null; outgoing: unknown[]; tags: string[]; description: string[] }[];
+  transitions: { tags: string[]; description: string[] }[];
 }
 
 let json: Json;
@@ -83,6 +83,76 @@ test("search: legacy counts, thumbnails render, a tag filter narrows the results
   await page.getByRole("button", { name: "Next page" }).first().click();
   await expect(page).toHaveURL(/pp=2/);
   expect(errors).toEqual([]);
+});
+
+/** Items whose description or tags contain `s` (search page substring rule). */
+function textMatches(items: { tags: string[]; description: string[] }[], s: string): number {
+  return items.filter((x) => [...x.description, ...x.tags].some((l) => l.toLowerCase().includes(s))).length;
+}
+
+test("search: typing fast keeps every character, focus and the /grapplemap/ URL form", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("./");
+  await ready(page);
+  const box = page.getByLabel("Text");
+  await box.click();
+  await page.keyboard.type("kimura", { delay: 0 });
+  await expect(box).toHaveValue("kimura");
+  await expect(box).toBeFocused();
+  await expect(page).toHaveURL(/\/grapplemap\/\?q=kimura$/);
+  // Results the transitions' own text matches; the page's rule (incl. inherited tags) can only add more.
+  const positions = textMatches(json.nodes, "kimura");
+  await expect(page.getByTestId("position-count")).toHaveText(String(positions));
+  expect(Number(await page.getByTestId("transition-count").textContent())).toBeGreaterThanOrEqual(
+    textMatches(json.transitions, "kimura"),
+  );
+  // Keep typing after the URL update landed: nothing is lost, focus stays.
+  await page.keyboard.type(" arm", { delay: 0 });
+  await expect(box).toHaveValue("kimura arm");
+  await expect(box).toBeFocused();
+  await expect(page).toHaveURL(/\/grapplemap\/\?q=kimura\+arm$/);
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace", { delay: 0 });
+  await expect(box).toHaveValue("kimura");
+  await expect(page).toHaveURL(/\/grapplemap\/\?q=kimura$/);
+
+  // Every other control that writes URL state keeps the trailing slash, and quick repeated clicks all count.
+  await page.getByRole("button", { name: "Rotate right" }).click();
+  await page.getByRole("button", { name: "Rotate right" }).click();
+  await expect(page).toHaveURL(/\/grapplemap\/\?q=kimura&v=w$/);
+  await page.getByLabel("Add a required tag").selectOption({ index: 1 });
+  await expect(page).toHaveURL(/\/grapplemap\/\?[a-z_]+&q=kimura&v=w$/);
+  await expect(box).toHaveValue("kimura");
+  expect(errors).toEqual([]);
+});
+
+test("URL updates keep the /grapplemap/ form on every page", async ({ page }) => {
+  await page.goto("./");
+  await ready(page);
+  await page.getByRole("button", { name: "Next page" }).first().click();
+  await expect(page).toHaveURL(/\/grapplemap\/\?pp=2$/);
+  await page.getByRole("button", { name: "Mirror left/right" }).click();
+  await expect(page).toHaveURL(/\/grapplemap\/\?v=W&pp=2$/);
+
+  await page.goto("position/0");
+  await ready(page);
+  await page.getByRole("button", { name: "Rotate left" }).click();
+  await expect(page).toHaveURL(/\/grapplemap\/position\/0\?v=n$/);
+
+  await page.goto("composer/?p0");
+  await ready(page);
+  await page.getByRole("button", { name: "Rotate left" }).click();
+  await expect(page).toHaveURL(/\/grapplemap\/composer\/\?p0&v=n$/);
+  await page.getByTestId("post-choices").getByRole("button").first().click();
+  await expect(page).toHaveURL(/\/grapplemap\/composer\/\?\d+&v=n$/);
+
+  await page.goto("explorer/?0");
+  await ready(page);
+  await page.getByRole("button", { name: "Rotate left" }).click();
+  await expect(page).toHaveURL(/\/grapplemap\/explorer\/\?0&v=n$/);
+
+  // Header links and the brand link go to /grapplemap/ (with the slash).
+  await page.getByRole("link", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/\/grapplemap\/$/);
 });
 
 test("search: legacy query ?tag,-tag and index.html", async ({ page }) => {
