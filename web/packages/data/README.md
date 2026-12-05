@@ -1,49 +1,75 @@
 # @grapplemap/data
 
-Typed access to GrappleMap's data: the `grapplemap.json` types and loader, a decoder for the raw
-`GrappleMap.txt` format, pose math (reorientation, mirroring, interpolation), legacy playback
-timing, view/camera presets, figure geometry, graph helpers and the search page's tag queries.
-Pure TypeScript, no runtime dependencies, no DOM needed (except `fetch` in `loadGrappleMap`).
+Typed access to GrappleMap's data: the export (format v2) types and loader with lazily loaded
+frames, a decoder for the raw `GrappleMap.txt` format and a port of the C++ graph builder, pose
+math (reorientation, mirroring, interpolation), legacy playback timing, view/camera presets,
+figure geometry, graph helpers and the search page's tag queries. Pure TypeScript, no runtime
+dependencies, no DOM needed (`loadGrappleMap` uses `fetch`).
 
-The JSON format is specified in [`doc/json-format.md`](../../../doc/json-format.md) (format
-version 1); the SQLite export in [`doc/sqlite-format.md`](../../../doc/sqlite-format.md).
+The export format is specified in [`doc/json-format.md`](../../../doc/json-format.md) (format
+version 2, stable ids); the SQLite export in [`doc/sqlite-format.md`](../../../doc/sqlite-format.md).
 
 ```ts
-import { loadGrappleMap, displayName, playbackFrames, searchNodes, parseTagQuery } from "@grapplemap/data";
+import { loadGrappleMap, displayName, loadPlaybackFrames, searchPositions, parseTagQuery } from "@grapplemap/data";
 
-const db = await loadGrappleMap("https://bjj.drewjelani.com/grapplemap/grapplemap.json");
-const frames = playbackFrames(db, { kind: "transition", transition: 217 });
-const sideControl = searchNodes(db, { tags: parseTagQuery("side_control,-top_kneeling") });
-displayName(db.nodes[0]); // "side ctrl w/ near open elbow and crossface"
+const db = await loadGrappleMap("https://bjj.drewjelani.com/grapplemap/data/v2/index.json"); // index only
+const frames = await loadPlaybackFrames(db, { kind: "transition", transition: "t_gkzz64yz" }); // fetches its frames
+const sideControl = searchPositions(db, { tags: parseTagQuery("side_control,-top_kneeling") });
+displayName(db.position("p_kmxsd9z9")!); // "side ctrl w/ near open elbow and crossface"
+db.legacyPosition(0)?.id; // "p_kmxsd9z9" (old index-based ids and URLs)
 ```
 
 ## API
 
+Everything is addressed by stable ids (`PositionId` = `"p_…"`, `TransitionId` = `"t_…"`).
+
 ### Types (`types.ts`)
 
 `Vec3`, `PlayerPose` (= `Vec3[]`, 23 joints), `Pose` (= `[PlayerPose, PlayerPose]`, red then
-blue), `Reorientation`, `Endpoint`, `Step`, `GrappleMapNode`, `GrappleMapTransition`,
-`GrappleMapJson`, `GrappleMapDb` (= `GrappleMapJson`), `JointName`.
+blue), `Reorientation`, `PositionId`, `TransitionId`, `Endpoint` (`{ position, reorientation }`),
+`Step` (`{ transition, reverse }`), `Reference`, the file types `GrappleMapIndexJson`,
+`PositionJson`, `TransitionJson`, `FramesFileJson`, and the in-memory `Position` (pose decoded,
+plus its `index` in `db.positions`), `Transition` (plus `index`) and `GrappleMapDb`:
+
+```ts
+interface GrappleMapDb {
+  // from index.json: db_md5, revision, legacy_db_md5, tags, positions, transitions
+  position(id: PositionId): Position | undefined;
+  transition(id: TransitionId): Transition | undefined;
+  legacyPosition(index: number): Position | undefined; // old index-based ids and URLs
+  legacyTransition(index: number): Transition | undefined;
+  frames(id: TransitionId): Promise<Pose[]>; // fetched once, cached (concurrent calls share it)
+  loadedFrames(id: TransitionId): Pose[] | undefined; // without fetching
+}
+```
+
 Constants: `JOINT_NAMES`, `JOINT_COUNT` (23), `Joint` (name → index, e.g. `Joint.Head === 22`).
 
 ### Loading (`load.ts`)
 
-- `parseGrappleMap(value: unknown): GrappleMapDb` — validates `format`/`format_version` (1) and
-  the structure of every node/transition; throws `GrappleMapFormatError` with a JSON path.
-- `loadGrappleMap(url: string | URL, options?: { fetch?, signal? }): Promise<GrappleMapDb>`
-- `getNode(db, id): GrappleMapNode`, `getTransition(db, id): GrappleMapTransition` (throw `RangeError`)
-- `SUPPORTED_FORMAT_VERSION`
+- `loadGrappleMap(indexUrl, options?: { fetch?, signal? }): Promise<GrappleMapDb>` — fetches and
+  validates `index.json` only; frames files are fetched on demand, relative to `indexUrl`.
+- `ensureFrames(db, ids)`, `requireFrames(db, id)` (throws `FramesNotLoadedError` if not loaded)
+- `parseGrappleMapIndex(value)` (validates format, version, ids and every reference; throws
+  `GrappleMapFormatError` with a JSON path), `parseFramesFile(value, transition)`,
+  `createDb(index, loadFrames, { preloaded? })` (e.g. in Node with the frames bundle),
+  `framesUrl(indexUrl, framesPath, transition)`
+- `getPosition(db, id)`, `getTransition(db, id)` (throw `RangeError`), `isPositionId(s)`,
+  `isTransitionId(s)`, `SUPPORTED_FORMAT_VERSION` (2), `ENCODED_POSE_LENGTH` (276)
 
-### GrappleMap.txt decoder (`decode.ts`, port of `src/persistence.cpp`)
+### GrappleMap.txt (`decode.ts`, port of `src/persistence.cpp`; `build.ts`, port of `src/graph.cpp`)
 
-- `decodePose(text: string, start = 0): Pose` / `encodePose(pose): string`
+- `decodePose(text, start = 0): Pose` / `encodePose(pose)` (4 indented lines) /
+  `encodeCompactPose(pose)` (the export's 276 characters)
 - `readSequences(text): RawSequence[]` — `{ description, poses, line_nr, detailed, bidirectional }`
-- `parseDatabaseText(text): { positions: RawSequence[]; transitions: RawSequence[] }`
-- `encodeDatabaseText(seqs): string` (re-encodes GrappleMap.txt byte for byte)
-- `wordsInDescription(lines, "tags:" | "properties:"): string[]`, `byteOrder`, `ENCODED_POSE_SIZE`
+- `parseDatabaseText(text)`, `encodeDatabaseText(seqs)` (re-encodes GrappleMap.txt byte for byte)
+- `buildGraph(text): GraphData` — the graph the C++ loader builds: named positions, unnamed
+  positions created by unmatched transition endpoints, endpoints with reorientations, steps
+  (index-based; identical to grapplemap-tojson, see the parity test). Used by the export.
+- `normalizeDescription(lines)` → `{ name, name_lines, tags, properties, references, notes }`,
+  `parseReference(line)`, `wordsInDescription(lines, "tags:" | "properties:")`, `byteOrder`
 
-Decoded coordinates are computed from integer millimetres, so they are `===` to the numbers in
-grapplemap.json (tested for every pose of every named node and transition).
+Decoded coordinates are computed from integer millimetres, so they are exact multiples of 0.001.
 
 ### Pose math (`pose.ts`)
 
@@ -52,6 +78,8 @@ grapplemap.json (tested for every pose of every named node and transition).
 - `mirrorPose(pose)`, `swapPlayers(pose)`, `swapLimbs(player)`, `rotateY(v, angle)`
 - `lerpPose(a, b, t)`, `distanceSq(a, b)`, `maxJointDistanceSq(a, b)`,
   `posesMatch(a, b, tolerance = ENDPOINT_TOLERANCE)`, `ENDPOINT_TOLERANCE` (0.0016 m²)
+- `isReoriented(a, b, tolerance?)` — the reorientation `r` with `reorient(a, r) ≈ b`, or null
+  (port of `is_reoriented`, the loader's endpoint matching); `reorientedDistanceSq(a, b)`
 - `poseCenter(pose)`, `centerPoses(poses)`, `poseHeadHeight(pose)` (≥ 0.8)
 - `canonicalReorientation(pose, { mirror = true })`, `orientCanonically(pose, opts)` — the
   orientation of the position pages / thumbnails (blue's Core in +z of red's, centred)
@@ -59,20 +87,30 @@ grapplemap.json (tested for every pose of every named node and transition).
 ### Graph (`graph.ts`)
 
 - `stepFrom(db, step): Endpoint`, `stepTo(db, step): Endpoint`, `stepFrames(db, step): Pose[]`
-- `neighbours(db, node): { node, step, direction: "in" | "out" }[]`, `neighbourNodes(db, node): number[]`
+  (frames must be loaded)
+- `neighbours(db, position): { position, step, direction: "in" | "out" }[]`,
+  `neighbourPositions(db, position): PositionId[]`
 - `shortestPath(db, from, to): Step[] | null` (BFS over `outgoing`, fewest transitions)
-- `grow(db, start, pred): number[]` (explorer's region growing)
-- `isConnectedPath(db, steps)`, `parseSteps("12,-34")`, `formatSteps(steps)` (composer URLs)
+- `grow(db, start, pred): PositionId[]` (explorer's region growing)
+- `isConnectedPath(db, steps)`, `stepTransitions(steps)`
+- Composer URLs: `parseSteps("t_…,-t_…")`, `formatSteps(steps)`; legacy `parseLegacySteps("12,-34")`
+  → `{ index, reverse }[] | null`, `resolveLegacySteps(db, legacy)` (through `legacy_index`)
 - `followSteps(db, steps, { mirror?, center = true }): Pose[]` — one seamless keyframe sequence
-- `randomPath(db, minFrames = 64, random?)` — a random connected drill (composer's random drill)
+  (frames must be loaded)
+- `randomPath(db, minFrames = 64, random?)` — a random connected drill (needs no frames)
 - `explorerSubgraph(db, selected, { expand = true })` — `{ nodes, edges }`: the selection, plus
   (with `expand`) its neighbours, and every transition between them (explorer graph)
 
 ### Playback (`playback.ts`)
 
 - `playbackFrames(db, target, { mirror?, densify = true }): Pose[]` where `target` is
-  `{ kind: "position", node }`, `{ kind: "transition", transition, reverse? }` or
+  `{ kind: "position", position }`, `{ kind: "transition", transition, reverse? }` or
   `{ kind: "steps", steps }`. Oriented canonically and centred, like the transition videos.
+  Needs the frames loaded: `loadPlaybackFrames(db, target, opts)` loads them first;
+  `targetTransitions(target)` lists them.
+- `playbackPreview(db, target, { mirror? }): Pose | null` — a still of the target's first pose
+  without any frames (the start position with the endpoint's reorientation), for showing
+  something while frames load
 - `samplePlayback(keyframes, ms, { loop = true, timing? }): Pose`, `playbackDuration(count)`,
   `playbackProgress(count, ms)`, `smoothingFactor(dtMs)`, `doubleFrames(frames)`, `PLAYBACK_TIMING`
 
@@ -98,17 +136,19 @@ The legacy Babylon pages are left-handed and therefore show everything mirrored.
 
 ### Queries and names (`query.ts`)
 
-- `nodeHasTag(node, tag)`, `transitionHasTag(db, t, tag)` — a transition has a tag if it has it
-  itself **or both endpoint nodes have it** (search page semantics), `effectiveTransitionTags(db, t)`
+- `positionHasTag(position, tag)`, `transitionHasTag(db, t, tag)` — a transition has a tag if it
+  has it itself **or both endpoint positions have it** (search page semantics),
+  `effectiveTransitionTags(db, t)`
 - `SearchQuery = { tags?: TagCondition[]; substrings?: string[] }`, `TagCondition = { tag, include }`
-- `nodeMatches(node, q)`, `transitionMatches(db, t, q)`, `searchNodes(db, q): number[]`,
-  `searchTransitions(db, q): number[]`, `tagRefinements(db, q, results?)` (tag counts that split
-  the results), `parseTagQuery("a,-b")`, `formatTagQuery(tags)`, `parseSubstrings(input)`
-- `nameLines(name)` (split on `\n` markers), `displayName(item, separator = " ")`
-  (`p<id>` for unnamed nodes), `descriptionNotes(item)`, `references(item)` (`ref:` lines)
+- `positionMatches(p, q)`, `transitionMatches(db, t, q)`, `searchPositions(db, q): PositionId[]`,
+  `searchTransitions(db, q): TransitionId[]`, `tagRefinements(db, q, results?)` (tag counts that
+  split the results), `searchText(item)` (what substrings match: name, tags, properties,
+  references, notes), `parseTagQuery("a,-b")`, `formatTagQuery(tags)`, `parseSubstrings(input)`
+- `displayName(item, separator = " ")` — the name lines joined (the id for unnamed positions)
 
 ## Tests
 
-`npm test` (from `web/`) runs Vitest. Parity tests need `grapplemap.json`: set `GM_JSON` or
-put it at `<repo>/out/grapplemap.json` (CI builds it with the Docker `site` target). Without it
-those tests are skipped locally (and fail in CI).
+`npm test` (from `web/`) runs Vitest. The tests build the v2 database in memory from the repo's
+`GrappleMap.txt` and `data/` (no C++ needed). The parity tests against the C++ exporter need
+`grapplemap.json` v1: set `GM_JSON` or put it at `<repo>/out/grapplemap.json` (Docker `site`
+target); without it they are skipped.

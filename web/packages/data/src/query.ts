@@ -1,8 +1,8 @@
 // Tag queries and search, with the legacy search page's semantics (src/search.js,
 // src/metadata.hpp) — plus display-name helpers.
 
-import { getNode } from "./load.ts";
-import type { GrappleMapDb, GrappleMapNode, GrappleMapTransition } from "./types.ts";
+import { getPosition, getTransition } from "./load.ts";
+import type { GrappleMapDb, Position, PositionId, Transition, TransitionId } from "./types.ts";
 
 /** One tag condition: the item must (include = true) or must not (false) have the tag. */
 export interface TagCondition {
@@ -13,28 +13,32 @@ export interface TagCondition {
 export interface SearchQuery {
   tags?: readonly TagCondition[];
   /**
-   * Substrings (matched case-insensitively); each must occur in some description line or tag.
+   * Substrings (matched case-insensitively); each must occur in the name, a tag, a property, a
+   * reference or a note (`searchText`).
    * Use `parseSubstrings` to split user input on spaces like the legacy search box.
    */
   substrings?: readonly string[];
 }
 
-export function nodeHasTag(node: Readonly<GrappleMapNode>, tag: string): boolean {
-  return node.tags.includes(tag);
+export function positionHasTag(position: Readonly<Position>, tag: string): boolean {
+  return position.tags.includes(tag);
 }
 
 /**
  * The search rule for transitions (`is_tagged` / `trans_kinda_has_tag`): a transition has tag T
  * if its own tags include T, or if both its endpoint nodes have T.
  */
-export function transitionHasTag(db: GrappleMapDb, t: Readonly<GrappleMapTransition>, tag: string): boolean {
-  return t.tags.includes(tag) || (nodeHasTag(getNode(db, t.from.node), tag) && nodeHasTag(getNode(db, t.to.node), tag));
+export function transitionHasTag(db: GrappleMapDb, t: Readonly<Transition>, tag: string): boolean {
+  return (
+    t.tags.includes(tag) ||
+    (positionHasTag(getPosition(db, t.from.position), tag) && positionHasTag(getPosition(db, t.to.position), tag))
+  );
 }
 
 /** Tags a transition has under the search rule (own tags ∪ tags shared by both endpoints), sorted. */
-export function effectiveTransitionTags(db: GrappleMapDb, t: Readonly<GrappleMapTransition>): string[] {
-  const from = getNode(db, t.from.node);
-  const to = getNode(db, t.to.node);
+export function effectiveTransitionTags(db: GrappleMapDb, t: Readonly<Transition>): string[] {
+  const from = getPosition(db, t.from.position);
+  const to = getPosition(db, t.to.position);
   const r = new Set(t.tags);
   for (const tag of from.tags) if (to.tags.includes(tag)) r.add(tag);
   return [...r].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -53,65 +57,81 @@ function anyHasSubstring(lines: readonly string[], s: string): boolean {
   return lines.some((l) => l.toLowerCase().includes(needle));
 }
 
-function matchesSubstrings(item: { description: readonly string[]; tags: readonly string[] }, q: SearchQuery): boolean {
-  return (q.substrings ?? []).every((s) => anyHasSubstring(item.description, s) || anyHasSubstring(item.tags, s));
+/**
+ * The text substring search looks at: the name (display text), tags, properties, references and notes
+ * (what the legacy page searched in the raw description lines, minus the line prefixes).
+ */
+export function searchText(item: Readonly<Position> | Readonly<Transition>): string[] {
+  return [
+    ...(item.name === null ? [] : [item.name]),
+    ...item.tags,
+    ...item.properties,
+    ...item.references.map((r) => r.text),
+    ...item.notes,
+  ];
 }
 
-export function nodeMatches(node: Readonly<GrappleMapNode>, q: SearchQuery): boolean {
-  for (const c of q.tags ?? []) if (nodeHasTag(node, c.tag) !== c.include) return false;
-  return matchesSubstrings(node, q);
+function matchesSubstrings(item: Readonly<Position> | Readonly<Transition>, q: SearchQuery): boolean {
+  const subs = q.substrings ?? [];
+  if (subs.length === 0) return true;
+  const text = searchText(item);
+  return subs.every((s) => anyHasSubstring(text, s));
 }
 
-export function transitionMatches(db: GrappleMapDb, t: Readonly<GrappleMapTransition>, q: SearchQuery): boolean {
+export function positionMatches(position: Readonly<Position>, q: SearchQuery): boolean {
+  for (const c of q.tags ?? []) if (positionHasTag(position, c.tag) !== c.include) return false;
+  return matchesSubstrings(position, q);
+}
+
+export function transitionMatches(db: GrappleMapDb, t: Readonly<Transition>, q: SearchQuery): boolean {
   for (const c of q.tags ?? []) if (transitionHasTag(db, t, c.tag) !== c.include) return false;
   return matchesSubstrings(t, q);
 }
 
-/** Ids of nodes matching the query (all 725 nodes, named and unnamed, like the legacy page). */
-export function searchNodes(db: GrappleMapDb, q: SearchQuery): number[] {
-  return db.nodes.filter((n) => nodeMatches(n, q)).map((n) => n.id);
+/** Ids of positions matching the query (all 725, named and unnamed, like the legacy page), in export order. */
+export function searchPositions(db: GrappleMapDb, q: SearchQuery): PositionId[] {
+  return db.positions.filter((n) => positionMatches(n, q)).map((n) => n.id);
 }
 
-export function searchTransitions(db: GrappleMapDb, q: SearchQuery): number[] {
+export function searchTransitions(db: GrappleMapDb, q: SearchQuery): TransitionId[] {
   return db.transitions.filter((t) => transitionMatches(db, t, q)).map((t) => t.id);
 }
 
 export interface TagRefinement {
   tag: string;
-  nodesIn: number;
-  nodesOut: number;
+  positionsIn: number;
+  positionsOut: number;
   transitionsIn: number;
   transitionsOut: number;
 }
 
 /**
- * For each tag that would narrow the current results (some but not all matching nodes, or some
+ * For each tag that would narrow the current results (some but not all matching positions, or some
  * but not all matching transitions, have it), how many results have it and how many don't
  * (search.js `tag_refines` / `refinements`). Tags already in the query are excluded. Order: `db.tags`.
  */
 export function tagRefinements(
   db: GrappleMapDb,
   q: SearchQuery,
-  results: { nodes: readonly number[]; transitions: readonly number[] } = {
-    nodes: searchNodes(db, q),
+  results: { positions: readonly PositionId[]; transitions: readonly TransitionId[] } = {
+    positions: searchPositions(db, q),
     transitions: searchTransitions(db, q),
   },
 ): TagRefinement[] {
   const used = new Set((q.tags ?? []).map((c) => c.tag));
+  const positions = results.positions.map((id) => getPosition(db, id));
+  const transitions = results.transitions.map((id) => getTransition(db, id));
   const out: TagRefinement[] = [];
   for (const tag of db.tags) {
     if (used.has(tag)) continue;
-    let nodesIn = 0;
+    let positionsIn = 0;
     let transitionsIn = 0;
-    for (const n of results.nodes) if (nodeHasTag(getNode(db, n), tag)) nodesIn++;
-    for (const t of results.transitions) {
-      const tr = db.transitions[t];
-      if (tr && transitionHasTag(db, tr, tag)) transitionsIn++;
-    }
-    const nodesOut = results.nodes.length - nodesIn;
-    const transitionsOut = results.transitions.length - transitionsIn;
-    if ((nodesIn !== 0 && nodesOut !== 0) || (transitionsIn !== 0 && transitionsOut !== 0))
-      out.push({ tag, nodesIn, nodesOut, transitionsIn, transitionsOut });
+    for (const p of positions) if (positionHasTag(p, tag)) positionsIn++;
+    for (const t of transitions) if (transitionHasTag(db, t, tag)) transitionsIn++;
+    const positionsOut = positions.length - positionsIn;
+    const transitionsOut = transitions.length - transitionsIn;
+    if ((positionsIn !== 0 && positionsOut !== 0) || (transitionsIn !== 0 && transitionsOut !== 0))
+      out.push({ tag, positionsIn, positionsOut, transitionsIn, transitionsOut });
   }
   return out;
 }
@@ -128,26 +148,11 @@ export function formatTagQuery(tags: readonly TagCondition[]): string {
   return tags.map((c) => (c.include ? c.tag : `-${c.tag}`)).join(",");
 }
 
-/** Split a name on its literal `\n` markers into display lines. */
-export function nameLines(name: string): string[] {
-  return name.split("\\n");
-}
-
 /**
- * Display name for a node or transition: `\n` markers replaced by `separator` (default a space,
- * as the legacy pages do). Unnamed nodes get `p<id>` (the composer's fallback).
+ * Display name for a position or transition: its name lines joined with `separator` (default a
+ * space). Unnamed positions are shown by their id.
  */
-export function displayName(item: Readonly<GrappleMapNode> | Readonly<GrappleMapTransition>, separator = " "): string {
-  if (item.name === null) return `p${item.id}`;
-  return nameLines(item.name).join(separator);
-}
-
-/** Description lines other than the name and the parsed `tags:` / `properties:` lines. */
-export function descriptionNotes(item: Readonly<GrappleMapNode> | Readonly<GrappleMapTransition>): string[] {
-  return item.description.slice(1).filter((l) => !l.startsWith("tags:") && !l.startsWith("properties:"));
-}
-
-/** `ref:` lines (cited instructional material), without the prefix. */
-export function references(item: Readonly<GrappleMapNode> | Readonly<GrappleMapTransition>): string[] {
-  return item.description.filter((l) => l.startsWith("ref:")).map((l) => l.slice(4).trim());
+export function displayName(item: Readonly<Position> | Readonly<Transition>, separator = " "): string {
+  if (item.name === null) return item.id;
+  return item.name_lines.join(separator);
 }

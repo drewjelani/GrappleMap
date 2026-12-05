@@ -6,10 +6,10 @@
 // the ideal pose by 20% per rendered frame (`drag`), which rounds off the linear interpolation.
 // The net effect is ~200 ms per stored keyframe of a normal transition, 100 ms on detailed ones.
 
-import { followSteps, stepFrom } from "./graph.ts";
-import { getNode } from "./load.ts";
+import { followSteps, stepFrom, stepTransitions } from "./graph.ts";
+import { ensureFrames, getPosition, getTransition } from "./load.ts";
 import { canonicalReorientation, lerpPose, mirrorPose, orientCanonically, reorient, swapPlayers } from "./pose.ts";
-import type { GrappleMapDb, Pose, Step } from "./types.ts";
+import type { GrappleMapDb, Pose, PositionId, Step, TransitionId } from "./types.ts";
 
 export const PLAYBACK_TIMING = Object.freeze({
   /** Time per (densified) keyframe at speed 1. */
@@ -38,9 +38,20 @@ export function doubleFrames(frames: readonly Pose[]): Pose[] {
 
 /** What to play: one position, one transition (optionally reversed), or a sequence of steps. */
 export type PlaybackTarget =
-  | { kind: "position"; node: number }
-  | { kind: "transition"; transition: number; reverse?: boolean }
+  | { kind: "position"; position: PositionId }
+  | { kind: "transition"; transition: TransitionId; reverse?: boolean }
   | { kind: "steps"; steps: Step[] };
+
+function targetSteps(target: PlaybackTarget): Step[] {
+  if (target.kind === "position") return [];
+  if (target.kind === "transition") return [{ transition: target.transition, reverse: target.reverse ?? false }];
+  return target.steps;
+}
+
+/** The transitions whose frames `playbackFrames` needs for a target. */
+export function targetTransitions(target: PlaybackTarget): TransitionId[] {
+  return stepTransitions(targetSteps(target));
+}
 
 export interface PlaybackFramesOptions {
   /** Mirror left/right (the legacy "mirror" button and the uppercase view codes). */
@@ -54,16 +65,15 @@ export interface PlaybackFramesOptions {
  * (src/mkpospages.cpp): players swapped back if the start endpoint swaps them, then the start
  * pose put in canonical orientation (see `canonicalReorientation`), centred at x = z = 0.
  * Sequences are joined seamlessly (`followSteps`). A position yields a single keyframe.
+ *
+ * The transitions' frames must be loaded (`loadPlaybackFrames` does that first).
  */
 export function playbackFrames(db: GrappleMapDb, target: PlaybackTarget, options: PlaybackFramesOptions = {}): Pose[] {
   let frames: Pose[];
   if (target.kind === "position") {
-    frames = [orientCanonically(getNode(db, target.node).pose)];
+    frames = [orientCanonically(getPosition(db, target.position).pose)];
   } else {
-    const steps: Step[] =
-      target.kind === "transition"
-        ? [{ transition: target.transition, reverse: target.reverse ?? false }]
-        : target.steps;
+    const steps = targetSteps(target);
     const first = steps[0];
     if (!first) return [];
     const densify = options.densify ?? true;
@@ -72,11 +82,11 @@ export function playbackFrames(db: GrappleMapDb, target: PlaybackTarget, options
     const joined = followSteps(db, steps, { center: false });
     let offset = 0;
     steps.forEach((s, i) => {
-      const t = db.transitions[s.transition];
-      const n = t ? t.frames.length : 0;
+      const t = getTransition(db, s.transition);
+      const n = t.frame_count;
       const seg = joined.slice(offset, offset + n);
       offset += n - 1;
-      const dense = densify && t && !t.detailed ? doubleFrames(seg) : seg;
+      const dense = densify && !t.detailed ? doubleFrames(seg) : seg;
       if (i > 0) parts.pop();
       parts.push(...dense);
     });
@@ -87,6 +97,42 @@ export function playbackFrames(db: GrappleMapDb, target: PlaybackTarget, options
     frames = frames.map((f) => reorient(f, r));
   }
   return options.mirror ? frames.map(mirrorPose) : frames;
+}
+
+/** `playbackFrames` after loading the frames it needs. */
+export async function loadPlaybackFrames(
+  db: GrappleMapDb,
+  target: PlaybackTarget,
+  options: PlaybackFramesOptions = {},
+): Promise<Pose[]> {
+  await ensureFrames(db, targetTransitions(target));
+  return playbackFrames(db, target, options);
+}
+
+/**
+ * A single pose to show for a target before its frames are loaded: the position, or the first
+ * step's start position as the transition begins (its endpoint reorientation applied), oriented
+ * like the first frame of `playbackFrames`. Endpoints match frames within 4 cm, so this is a
+ * faithful still. Null for an empty sequence.
+ */
+export function playbackPreview(
+  db: GrappleMapDb,
+  target: PlaybackTarget,
+  options: PlaybackFramesOptions = {},
+): Pose | null {
+  const first = targetSteps(target)[0];
+  let pose: Pose;
+  if (target.kind === "position") {
+    pose = orientCanonically(getPosition(db, target.position).pose);
+  } else if (!first) {
+    return null;
+  } else {
+    const from = stepFrom(db, first);
+    pose = reorient(getPosition(db, from.position).pose, from.reorientation);
+    if (from.reorientation.swap_players) pose = swapPlayers(pose);
+    pose = reorient(pose, canonicalReorientation(pose));
+  }
+  return options.mirror ? mirrorPose(pose) : pose;
 }
 
 /** Total loop length in ms for `count` keyframes at speed 1. */

@@ -180,3 +180,56 @@ export function canonicalReorientation(pose: Readonly<Pose>, options: { mirror?:
 export function orientCanonically(pose: Readonly<Pose>, options: { mirror?: boolean } = {}): Pose {
   return reorient(pose, canonicalReorientation(pose, options));
 }
+
+function headAlignment(a: Readonly<Pose>, b: Readonly<Pose>): Reorientation {
+  const a0 = a[0][Joint.Head] as Vec3;
+  const a1 = a[1][Joint.Head] as Vec3;
+  const b0 = b[0][Joint.Head] as Vec3;
+  const b1 = b[1][Joint.Head] as Vec3;
+  const angle = Math.atan2(b1[0] - b0[0], b1[2] - b0[2]) - Math.atan2(a1[0] - a0[0], a1[2] - a0[2]);
+  const r = rotateY(a0, angle);
+  return { mirror: false, swap_players: false, angle, offset: [b0[0] - r[0], b0[1] - r[1], b0[2] - r[2]] };
+}
+
+/**
+ * The four reorientations `isReoriented` tries, in its order: plain, mirrored, players swapped,
+ * swapped and mirrored. Each is the rotation/offset that lines up the heads of `a` with `b`.
+ */
+function candidateReorientations(a: Readonly<Pose>, b: Readonly<Pose>): Reorientation[] {
+  const r: Reorientation[] = [];
+  for (const swap of [false, true]) {
+    const bs = swap ? swapPlayers(b) : (b as Pose);
+    r.push({ ...headAlignment(a, bs), swap_players: swap });
+    r.push({ ...headAlignment(a, mirrorPose(bs)), mirror: true, swap_players: swap });
+  }
+  return r;
+}
+
+/**
+ * If `b` is `a` reoriented (rotated about +y, moved, mirrored and/or with the players swapped), the
+ * reorientation `r` with `reorient(a, r) ≈ b` (every joint within `tolerance`); otherwise null.
+ * Port of `is_reoriented` in src/positions.cpp, which the loader uses to match transition
+ * endpoints to positions: the heads are lined up, then the whole pose is compared.
+ */
+export function isReoriented(
+  a: Readonly<Pose>,
+  b: Readonly<Pose>,
+  tolerance = ENDPOINT_TOLERANCE,
+): Reorientation | null {
+  const h2h = (p: Readonly<Pose>) => distanceSq(p[0][Joint.Head] as Vec3, p[1][Joint.Head] as Vec3);
+  // The head-to-head distance doesn't change under reorientation.
+  if (Math.abs(h2h(a) - h2h(b)) > 0.05) return null;
+  for (const r of candidateReorientations(a, b)) if (posesMatch(reorient(a, r), b, tolerance)) return r;
+  return null;
+}
+
+/**
+ * Reorientation-invariant distance: the smallest `maxJointDistanceSq(reorient(a, r), b)` over the
+ * head-aligned reorientations `isReoriented` tries (m²). 0 for identical poses; at most
+ * `ENDPOINT_TOLERANCE` exactly when `isReoriented` matches (ignoring its head-distance shortcut).
+ */
+export function reorientedDistanceSq(a: Readonly<Pose>, b: Readonly<Pose>): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (const r of candidateReorientations(a, b)) best = Math.min(best, maxJointDistanceSq(reorient(a, r), b));
+  return best;
+}

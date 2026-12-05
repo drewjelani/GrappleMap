@@ -1,4 +1,6 @@
+export * from "./build.ts";
 export * from "./decode.ts";
+export * from "./description.ts";
 export * from "./figure.ts";
 export * from "./graph.ts";
 export * from "./load.ts";

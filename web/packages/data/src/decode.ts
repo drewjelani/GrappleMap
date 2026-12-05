@@ -2,9 +2,7 @@
 // operator<< in src/persistence.cpp. The format is described in doc/json-format.md ("How poses
 // are stored in GrappleMap.txt").
 //
-// This only splits the file into records. Building the graph (matching transition endpoints to
-// positions, creating unnamed nodes, computing reorientations) is done by the C++ loader; use
-// grapplemap.json for that.
+// This only splits the file into records; `buildGraph` (build.ts) builds the graph from them.
 
 import { JOINT_COUNT, type PlayerPose, type Pose } from "./types.ts";
 
@@ -70,11 +68,16 @@ export function encodePose(pose: Pose): string {
   return out;
 }
 
+/** A pose as the export stores it: the 276 base62 digits of `encodePose`, without whitespace. */
+export function encodeCompactPose(pose: Pose): string {
+  return encodePose(pose).replace(/\s+/g, "");
+}
+
 /** One record of GrappleMap.txt: description lines followed by one or more poses. */
 export interface RawSequence {
   description: string[];
   poses: Pose[];
-  /** Same meaning as `line_nr` in grapplemap.json (0-based index of the first pose line). */
+  /** 0-based index of the record's first pose line in GrappleMap.txt (the export's `line_nr`). */
   line_nr: number;
   detailed: boolean;
   bidirectional: boolean;
