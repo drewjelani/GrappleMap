@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  decodePose,
-  encodeDatabaseText,
-  encodePose,
-  parseDatabaseText,
-  readSequences,
-  wordsInDescription,
-} from "../src/index.ts";
-import { db, dbText, haveJson } from "./db.ts";
+import { decodePose, encodeCompactPose, encodeDatabaseText, encodePose, readSequences } from "../src/index.ts";
+import { dbText } from "./db.ts";
 
 describe("decodePose", () => {
   it("decodes the documented example (first pose, player 0 left toe)", () => {
@@ -24,6 +17,13 @@ describe("decodePose", () => {
     expect(encodePose(pose)).toBe(text.slice(start, start + encodePose(pose).length));
   });
 
+  it("compact form: 276 digits, decodes to the same pose", () => {
+    const pose = decodePose(dbText(), dbText().indexOf("\n    ") + 1);
+    const c = encodeCompactPose(pose);
+    expect(c).toMatch(/^[a-zA-Z0-9]{276}$/);
+    expect(decodePose(c)).toStrictEqual(pose);
+  });
+
   it("rejects non-base62 characters", () => {
     expect(() => decodePose("    !".padEnd(300, "a"))).toThrow(/base 62/);
   });
@@ -33,46 +33,5 @@ describe("readSequences", () => {
   it("re-encodes GrappleMap.txt byte for byte", () => {
     const text = dbText();
     expect(encodeDatabaseText(readSequences(text))).toBe(text);
-  });
-});
-
-describe.skipIf(!haveJson)("parity with grapplemap-tojson", () => {
-  it("named nodes match the file's single-pose records exactly", () => {
-    const { positions } = parseDatabaseText(dbText());
-    const d = db();
-    const named = d.nodes.filter((n) => n.name !== null);
-    expect(positions.length).toBe(named.length);
-    expect(positions.length).toBe(601);
-    positions.forEach((p, i) => {
-      const n = d.nodes[i];
-      expect(n?.name).toBe(p.description[0]);
-      expect(n?.description).toEqual(p.description);
-      expect(n?.line_nr).toBe(p.line_nr);
-      expect(n?.tags).toEqual(wordsInDescription(p.description, "tags:"));
-      expect(n?.properties).toEqual(wordsInDescription(p.description, "properties:"));
-      // toStrictEqual on numbers is exact (Object.is), not within a tolerance.
-      expect(n?.pose).toStrictEqual(p.poses[0]);
-    });
-  });
-
-  it("transitions match the file's multi-pose records exactly (all frames)", () => {
-    const { transitions } = parseDatabaseText(dbText());
-    const d = db();
-    expect(transitions.length).toBe(d.transitions.length);
-    expect(transitions.length).toBe(1485);
-    let frames = 0;
-    transitions.forEach((s, i) => {
-      const t = d.transitions[i];
-      expect(t?.description).toEqual(s.description);
-      expect(t?.name).toBe(s.description[0]);
-      expect(t?.line_nr).toBe(s.line_nr);
-      expect(t?.detailed).toBe(s.detailed);
-      expect(t?.bidirectional).toBe(s.bidirectional);
-      expect(t?.tags).toEqual(wordsInDescription(s.description, "tags:"));
-      expect(t?.properties).toEqual(wordsInDescription(s.description, "properties:"));
-      expect(t?.frames).toStrictEqual(s.poses);
-      frames += s.poses.length;
-    });
-    expect(frames).toBeGreaterThan(7000);
   });
 });

@@ -19,7 +19,10 @@
     "test": "vitest run",
     "build": "tsc -b && npm run build -w @grapplemap/demo && npm run build -w @grapplemap/app",
     "e2e": "npm run e2e -w @grapplemap/demo && npm run e2e -w @grapplemap/app",
-    "build:sqlite": "node scripts/build-sqlite.ts"
+    "build:sqlite": "node scripts/build-sqlite.ts",
+    "export": "node scripts/export.ts",
+    "ids": "node scripts/ids.ts",
+    "ids:check": "node scripts/ids.ts --check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

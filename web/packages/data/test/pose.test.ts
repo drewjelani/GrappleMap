@@ -5,6 +5,7 @@ import {
   ENDPOINT_TOLERANCE,
   IDENTITY_REORIENTATION,
   inverseReorientation,
+  isReoriented,
   Joint,
   lerpPose,
   maxJointDistanceSq,
@@ -13,9 +14,10 @@ import {
   type Pose,
   type Reorientation,
   reorient,
+  reorientedDistanceSq,
   rotateY,
 } from "../src/index.ts";
-import { db, haveJson } from "./db.ts";
+import { db } from "./db.ts";
 
 const close = (a: Pose, b: Pose, tol = 1e-12) => maxJointDistanceSq(a, b) <= tol;
 
@@ -94,20 +96,36 @@ describe("reorientation algebra", () => {
   });
 });
 
-describe.skipIf(!haveJson)("endpoints of every transition (grapplemap.json)", () => {
-  it("frames[0] and frames[last] ≈ reorient(node pose, endpoint reorientation)", () => {
+describe("endpoints of every transition", () => {
+  it("frames[0] and frames[last] ≈ reorient(position pose, endpoint reorientation)", () => {
     const d = db();
     let worst = 0;
     for (const t of d.transitions) {
-      const first = t.frames[0] as Pose;
-      const last = t.frames[t.frames.length - 1] as Pose;
-      const a = maxJointDistanceSq(first, reorient(d.nodes[t.from.node]?.pose as Pose, t.from.reorientation));
-      const b = maxJointDistanceSq(last, reorient(d.nodes[t.to.node]?.pose as Pose, t.to.reorientation));
+      const frames = d.loadedFrames(t.id) as Pose[];
+      const first = frames[0] as Pose;
+      const last = frames[frames.length - 1] as Pose;
+      const a = maxJointDistanceSq(first, reorient(d.position(t.from.position)?.pose as Pose, t.from.reorientation));
+      const b = maxJointDistanceSq(last, reorient(d.position(t.to.position)?.pose as Pose, t.to.reorientation));
       expect(a, `transition ${t.id} from`).toBeLessThanOrEqual(ENDPOINT_TOLERANCE);
       expect(b, `transition ${t.id} to`).toBeLessThanOrEqual(ENDPOINT_TOLERANCE);
       worst = Math.max(worst, a, b);
     }
     // doc/json-format.md: worst mismatch in the current database is 0.000278 m².
     expect(worst).toBeLessThan(0.0003);
+  });
+});
+
+describe("isReoriented", () => {
+  it("recognises reoriented copies (mirror, swap, rotation, offset) and rejects other positions", () => {
+    const d = db();
+    const p = d.positions[0]?.pose as Pose;
+    const r = { mirror: true, swap_players: true, angle: 1.234, offset: [0.3, 0, -0.7] as [number, number, number] };
+    const q = reorient(p, r);
+    const found = isReoriented(p, q);
+    expect(found).not.toBeNull();
+    expect(maxJointDistanceSq(reorient(p, found as typeof r), q)).toBeLessThan(1e-20);
+    expect(reorientedDistanceSq(p, q)).toBeLessThan(1e-20);
+    expect(isReoriented(p, d.positions[1]?.pose as Pose)).toBeNull();
+    expect(reorientedDistanceSq(p, d.positions[1]?.pose as Pose)).toBeGreaterThan(ENDPOINT_TOLERANCE);
   });
 });

@@ -1,44 +1,235 @@
-# GrappleMap JSON export (`grapplemap.json`)
+# GrappleMap export, format v2
 
-`grapplemap-tojson` writes the whole graph as one JSON document. It is the canonical
-machine-readable export: downstream code (the TypeScript `@grapplemap/data` package and
-anything built on it) is typed from this document.
+The export is GrappleMap's machine-readable product: the import contract for apps (bjj-graph)
+and what the web app (`web/app`) loads. It is made from `GrappleMap.txt` by TypeScript, with no
+C++ involved, and every position and transition in it has a **permanent stable id**.
 
 ```bash
-cmake --preset native && cmake --build --preset native --target grapplemap-tojson
-build/native/grapplemap-tojson --db GrappleMap.txt --output grapplemap.json   # --output - (default) = stdout
-build/native/grapplemap-tojson --db GrappleMap.txt --pretty                      # one node/transition per line
+cd web && npm ci
+npm run export                                    # → <repo>/out/v2/ (node scripts/export.ts --out <dir>)
+npm run ids                                       # after GrappleMap.txt changes: carry the ids over
+npm run build:sqlite -- --out grapplemap.sqlite   # the same data as SQLite (doc/sqlite-format.md)
 ```
 
-The Docker `site` build publishes it as `grapplemap.json` next to the web pages
-(https://bjj.drewjelani.com/grapplemap/grapplemap.json). For the current database it is about
-9 MB (725 nodes, 1485 transitions, 8323 poses).
+The app build writes the export to `web/app/public/data/v2/` (`npm run data -w @grapplemap/app`),
+so the site serves it at **https://bjj.drewjelani.com/grapplemap/data/v2/** (`index.json`,
+`manifest.json`, `frames-all.json`, `frames/…`). Like `GrappleMap.txt`, the data is public domain.
 
-Like `GrappleMap.txt`, the data is public domain.
+## Files
+
+| File | What | Size (current database) |
+|---|---|---|
+| `index.json` | Everything except the transitions' keyframes: positions (with their pose), transitions (with endpoints), tags, metadata | 1.5 MiB; 331 KiB gzip, 263 KiB brotli |
+| `frames/<id>.<hash>.json` | One transition's keyframes, loaded on demand | 1485 files, 1.5 KiB on average (2.2 MiB total) |
+| `frames-all.json` | All keyframes in one file, for bulk importers | 2.1 MiB; 1.4 MiB gzip |
+| `manifest.json` | Format version, db_md5, revision, counts, sizes and SHA-256 of the other files | < 1 KiB |
+
+A client loads `index.json` first. That is enough for search, position pages, graphs and still
+pictures of every position and of every transition's start. It then fetches a transition's
+frames file when it plays it. Frames file names contain a content hash, so a given URL never
+changes and can be cached forever; `index.json` and `manifest.json` keep their names and change
+with the data.
+
+Why one file per transition, base62-encoded: a page plays a handful of transitions at a time,
+scattered over the database, so chunks would mostly download frames nobody asked for, while a
+per-transition file costs 1.5 KiB. Base62 (the database's own encoding, see "Encoded poses") is
+276 characters per pose: all frames are 2.1 MiB raw and 1.4 MiB gzipped encoded, against
+7.0 MiB and 1.9 MiB as JSON numbers, and the decoder is a few lines.
 
 ## Versioning
 
-`format_version` is an integer, currently **1**. It is bumped on any change that could break
-a reader: a field removed, renamed or retyped, or a change of meaning. New fields can be added
-without a bump, so readers should ignore keys they don't know.
+`format_version` is an integer, currently **2** in every file. It is bumped on any change that
+could break a reader: a field removed, renamed or retyped, or a change of meaning. New fields can
+be added without a bump, so readers should ignore keys they don't know.
 
-## Top level
+Version 1 was `grapplemap.json` from the C++ `grapplemap-tojson` (index-based ids, one 9 MB
+file); see "Changes from version 1".
+
+## Stable ids
+
+Every position and transition has an id that never changes and is never reused:
+
+- **Positions**: `p_` + 8 characters, e.g. `p_kmxsd9z9`. **Transitions**: `t_` + 8, e.g. `t_gkzz64yz`.
+- The 8 characters are lowercase Crockford base32 (`0-9a-z` without `i l o u`): URL-safe, 40 bits.
+- Opaque: don't parse them. They were minted from a SHA-256 of the entity's pose or keyframes at
+  minting time, so minting is deterministic, but an id says nothing about the current content.
+- Unnamed positions have ids too, and they are as permanent as named ones.
+
+The ids are **committed** in the repository and only ever carried forward:
+
+- `data/ids.json`: the current id of every position and transition, in export order, with a
+  fingerprint of each (name, pose, frames hash, endpoints, middle keyframe), plus the retired
+  ids. The export refuses to run if it doesn't match `GrappleMap.txt` (`db_md5` and fingerprints).
+- `npm run ids` (`web/scripts/ids.ts`): after an edit of `GrappleMap.txt`, matches the new graph
+  to `data/ids.json`, rewrites it, and prints a change report (kept, kept with changes, new,
+  retired). On an unchanged database it is a no-op; `npm run ids:check` exits 1 if the file would
+  change. Matching runs in passes, best match first:
+  - positions: same name and the same pose up to reorientation (within the database's 4 cm
+    tolerance); same name (pose edited); identical pose (renamed, or named ↔ unnamed); the same
+    pose up to reorientation; a pose within 10 cm per joint (unnamed positions whose transition
+    endpoint was edited);
+  - transitions, with endpoints compared by id after the positions are matched: identical
+    keyframes (renamed, retagged); same endpoints and name (frames edited); same endpoints and a
+    similar middle keyframe; same name, one endpoint the same and a similar middle keyframe;
+  - unmatched old ids are **retired**: kept in `data/ids.json` and never minted again. Unmatched
+    new entities get freshly minted ids.
+- `data/legacy-index.json`: the **frozen alias table** for old index-based references. It maps
+  the file-order indices of the database the v1 export and the old URLs referred to (`db_md5`
+  `3c80cea0db82c11ef50f7f194efc1101`) to stable ids, and it is never regenerated. In the export
+  it appears as each entity's `legacy_index` (and the top-level `legacy_db_md5`).
+
+Old URL forms and how they resolve: `position/123` and `res/p123e.html` → the position with
+`legacy_index` 123; composer `?12,-34` → transition 12, then transition 34 reversed (the sign is
+the step's direction, not part of the index); composer `?p123` → start position 123; explorer
+`?600,601` → positions 600 and 601. The app redirects all of them to the id form (replacing the
+history entry), e.g. `composer/?t_gkzz64yz,-t_xa8f2d9k`.
+
+## `index.json`
 
 ```ts
-interface GrappleMapJson {
-  format: "grapplemap";
-  format_version: 1;
-  db_md5: string;          // lowercase hex MD5 of the GrappleMap.txt bytes this was made from
-  joints: JointName[];     // the 23 joint names, in pose order (see below)
-  tags: string[];          // every tag used by any node or transition; sorted, no duplicates
-  nodes: Node[];           // nodes[i].id === i
-  transitions: Transition[]; // transitions[i].id === i
+interface GrappleMapIndex {
+  format: "grapplemap-index";
+  format_version: 2;
+  db_md5: string;               // lowercase hex MD5 of the GrappleMap.txt bytes this was made from
+  revision: string | null;      // git commit of the GrappleMap repository, if known
+  legacy_db_md5: string | null; // the database `legacy_index` values refer to (see above)
+  joints: JointName[];          // the 23 joint names, in pose order (see "Poses")
+  tags: string[];               // every tag used by any position or transition; sorted, no duplicates
+  frames: { path: string };     // "frames/{id}.{hash}.json": a transition's frames file, relative
+                                // to index.json ({id} = transition id, {hash} = its frames_hash)
+  positions: Position[];        // named positions in file order, then unnamed ones
+  transitions: Transition[];    // file order
 }
 ```
 
-Strings are UTF-8 and are copied byte-for-byte from the database (JSON escaping only).
-All arrays of strings that come from sets (`tags`, `properties`) are sorted in byte order
-(C++ `std::set<std::string>`), with duplicates removed.
+All arrays of words (`tags`, `properties`) are sorted in byte order with duplicates removed.
+Strings are UTF-8. The order of `positions` and `transitions` follows the database and can change
+between revisions: refer to things by id.
+
+### Positions
+
+```ts
+interface Position {
+  id: string;                  // "p_…"
+  legacy_index: number | null; // index in the legacy alias table; null if added since
+  name: string | null;         // display name (name_lines joined with spaces); null = unnamed
+  name_lines: string[];        // display lines of the name ([] for unnamed positions)
+  tags: string[];
+  properties: string[];        // rare for positions
+  references: Reference[];
+  notes: string[];
+  line_nr: number | null;      // see "Line numbers"; null for unnamed positions
+  incoming: Step[];            // ways into this position (see "Steps")
+  outgoing: Step[];            // ways out of it
+  pose: string;                // encoded pose (see "Encoded poses")
+}
+```
+
+There are two kinds of position:
+
+- **Named positions** are the positions written in the database (a description followed by
+  exactly one pose). They come first, in file order.
+- **Unnamed positions** are created while loading: a transition's first or last frame that
+  doesn't match any existing position (up to reorientation, see below) becomes a new position
+  with no name, tags or line number. Its `pose` is the frame that created it. They come after the
+  named ones. In the current database 601 positions are named and 124 unnamed (725 in all).
+
+### Transitions
+
+```ts
+interface Transition {
+  id: string;                  // "t_…"
+  legacy_index: number | null;
+  name: string;                // display name; "..." marks an unnamed intermediate step (136 of them)
+  name_lines: string[];
+  tags: string[];              // the transition's own tags: words (see the note below)
+  properties: string[];        // every properties: word, e.g. "top", "bottom", "detailed"
+  references: Reference[];
+  notes: string[];
+  line_nr: number;
+  detailed: boolean;           // properties include "detailed": dense keyframes, played faster
+  bidirectional: boolean;      // properties include "bidirectional": can also be played backwards
+  top: boolean;                // properties include "top": a move by the top player
+  bottom: boolean;             // properties include "bottom": a move by the bottom player
+  from: Endpoint;              // the position frames[0] is
+  to: Endpoint;                // the position the last frame is
+  frame_count: number;         // at least 2
+  frames_hash: string;         // 8 hex digits, a content hash of the keyframes (in the file name)
+}
+
+interface Endpoint {
+  position: string;            // position id
+  reorientation: Reorientation;
+}
+
+interface Reorientation {
+  mirror: boolean;
+  swap_players: boolean;
+  angle: number;                    // radians, rotation about the +y axis, rounded to 6 decimals
+  offset: [number, number, number]; // metres, translation after the rotation, rounded to 6 decimals
+}
+```
+
+`tags` holds only the transition's own `tags:` lines. The search page also treats a transition
+as having tag *T* when both of its endpoint positions have *T* (`is_tagged` in
+`src/metadata.hpp`, `transitionHasTag` in `@grapplemap/data`). That is a query rule, and it is not
+baked into the export (the SQLite export has both, see `transition_tags.own`).
+
+`from.position` and `to.position` can be the same position: one transition goes from a position
+back to a mirrored and player-swapped copy of it.
+
+### Steps (`incoming` / `outgoing`)
+
+```ts
+interface Step { transition: string; reverse: boolean; }   // transition id
+```
+
+These are the ways to traverse the graph through a position, derived from the transitions:
+
+- each transition *t* is in `outgoing` of `t.from.position` and in `incoming` of `t.to.position`
+  as `{transition: t.id, reverse: false}`;
+- if *t* is `bidirectional`, it is also in `outgoing` of `t.to.position` and in `incoming` of
+  `t.from.position` as `{transition: t.id, reverse: true}` (played backwards, from the last frame
+  to the first).
+
+The order follows `transitions`, with the non-reversed entry before the reversed one.
+
+### Names, references and notes
+
+Each entity's description lines in `GrappleMap.txt` are split into fields:
+
+- Line 0 is the **name**. The database writes deliberate line breaks inside names as a literal
+  backslash + `n`. `name_lines` are the parts (trimmed, empty ones dropped), and `name` is them
+  joined with spaces: `["side ctrl w/", "near open elbow", "and crossface"]` and
+  `"side ctrl w/ near open elbow and crossface"`. No `\n` markers remain anywhere.
+- `tags: a b c` lines become `tags`, and `properties: x y` lines become `properties` (and the
+  booleans).
+- `ref: <source> @ <locator>` lines cite instructional material, and a few lines are bare links.
+  Both become `references`:
+
+  ```ts
+  interface Reference {
+    text: string;           // the reference as written, without "ref:"
+    source: string;         // the part before the first " @ " (or all of it)
+    locator: string | null; // the part after it: a timestamp ("58:51") or a page ("p48"), or null
+    url: string | null;     // the first http(s) URL in the line, or null
+  }
+  ```
+
+  For example, `ref: Eddie Bravo "Mastering the System" Episode 67 @ 58:51` gives
+  `{ source: 'Eddie Bravo "Mastering the System" Episode 67', locator: "58:51", … }`.
+- Every other non-blank line is kept verbatim in `notes` (free text, `todo:` and `note:` lines).
+
+## Encoded poses
+
+`index.json` positions and the frames files store each pose as **276 base62 characters**: the
+database's own encoding without the line breaks. The alphabet is `a-z` (0-25), `A-Z` (26-51),
+`0-9` (52-61). Every coordinate is 2 digits, `value = (62 * d0 + d1) / 1000`, and coordinates come
+in the order player 0 joints 0..22, then player 1 joints 0..22, each as `x, y, z`. Subtract 2
+from `x` and `z` (not `y`). For example, the first position's pose starts `Q2aAwQ`: `Q2` =
+42 * 62 + 54 = 2658 gives x = 0.658, `aA` = 26 gives y = 0.026, and `wQ` = 1406 gives z = -0.594
+(player 0's left toe). `decodePose` and `encodeCompactPose` in `@grapplemap/data` implement it.
+`GrappleMap.txt` has the same digits as 4 lines of 69, each indented by 4 spaces.
 
 ## Poses
 
@@ -47,117 +238,34 @@ type Vec3 = [x: number, y: number, z: number];
 type Pose = [player0: Vec3[], player1: Vec3[]];   // each player: 23 joints, in `joints` order
 ```
 
-A pose is `pose[player][joint] = [x, y, z]`.
+A decoded pose is `pose[player][joint] = [x, y, z]`.
 
 - **Players**: index 0 is the red player and index 1 the blue player (`playerDefs` in
-  `src/positions.cpp`; the legacy pages use the same colours).
-- **Joints** (`joints`, same order as the `Joint` enum in `src/players.hpp`):
+  `src/positions.cpp`).
+- **Joints** (`joints`, the same order as the `Joint` enum in `src/players.hpp`):
   `LeftToe, RightToe, LeftHeel, RightHeel, LeftAnkle, RightAnkle, LeftKnee, RightKnee,
   LeftHip, RightHip, LeftShoulder, RightShoulder, LeftElbow, RightElbow, LeftWrist,
   RightWrist, LeftHand, RightHand, LeftFingers, RightFingers, Core, Neck, Head`.
-  Left/right pairs are adjacent (indices 2k and 2k+1 for k = 0..9); `Core`, `Neck`, `Head`
+  Left/right pairs are adjacent (indices 2k and 2k+1 for k = 0..9). `Core`, `Neck` and `Head`
   (20, 21, 22) are unpaired.
-- **Units**: metres.
-- **Axes**: `y` is up (height above the mat); `x` and `z` span the mat. The database
-  stores `x` and `z` in [-2, 2) and `y` in [0, 4). The JSON keeps the database's numbers as they
-  are, and renderers apply their own camera/handedness (the legacy Babylon pages use them
-  directly).
-- **Precision**: the database stores every coordinate as an integer number of millimetres, so
-  every pose coordinate in the JSON is a multiple of 0.001, printed with at most three decimals
-  (`0.658`, `-0.594`, `0.02`, `0`). Parsing a coordinate and rounding `v * 1000` to an integer
-  gives the stored value exactly.
+- **Units**: metres, exact multiples of 0.001 (the database stores integer millimetres).
+- **Axes**: `y` is up (height above the mat), in [0, 4). `x` and `z` span the mat, in [-2, 2).
+  Renderers apply their own camera and handedness.
 
-### How poses are stored in GrappleMap.txt (for decoders)
+## Reorientation: what it means and how to apply it
 
-A pose is 4 lines, each starting with 4 spaces, 69 base62 characters per line (276 total).
-The alphabet is `a-z` (0-25), `A-Z` (26-51), `0-9` (52-61). Every coordinate is 2 digits,
-`value = (62 * d0 + d1) / 1000`, and coordinates come in the order player 0 joints 0..22,
-then player 1 joints 0..22, each as `x, y, z`. Subtract 2 from `x` and `z` (not `y`).
-Whitespace between digits is ignored. For example, the first pose in the file starts
-`Q2aAwQ`: `Q2` = 42 * 62 + 54 = 2658 gives x = 0.658, `aA` = 26 gives y = 0.026, and
-`wQ` = 1406 gives z = -0.594 (player 0's left toe).
-
-## Nodes (positions)
-
-```ts
-interface Node {
-  id: number;                 // index into `nodes`
-  name: string | null;        // description[0], or null for an unnamed node
-  description: string[];      // the raw description lines, verbatim (see "Descriptions")
-  tags: string[];             // words on this node's "tags:" lines
-  properties: string[];       // words on this node's "properties:" lines (rare for nodes)
-  line_nr: number | null;     // see "Line numbers"; null for unnamed nodes
-  incoming: Step[];           // ways into this node (see "Steps")
-  outgoing: Step[];           // ways out of this node
-  pose: Pose;
-}
-```
-
-There are two kinds of node:
-
-- **Named nodes** are the positions written in the database (a description followed by exactly one
-  pose). They come first, in file order: `nodes[0 .. named-1]`.
-- **Unnamed nodes** are created while loading: a transition's first or last frame that doesn't match
-  any existing node (up to reorientation, see below) becomes a new node with an empty
-  `description`, `name: null`, no tags and `line_nr: null`. Their `pose` is the frame that created
-  them. They come after all the named nodes. In the current database 601 nodes are named and
-  124 unnamed. The legacy search page counts both (it shows "Positions (725)").
-
-## Transitions
-
-```ts
-interface Transition {
-  id: number;                 // index into `transitions`
-  name: string;               // description[0] (transitions always have a description)
-  description: string[];
-  tags: string[];             // the transition's own "tags:" words (see note below)
-  properties: string[];       // words on "properties:" lines, e.g. "top", "bottom", "detailed"
-  detailed: boolean;          // === properties.includes("detailed")
-  bidirectional: boolean;     // === properties.includes("bidirectional")
-  line_nr: number;            // see "Line numbers"
-  from: Endpoint;             // the node frames[0] is
-  to: Endpoint;               // the node frames[frames.length - 1] is
-  frames: Pose[];             // at least 2 keyframes, in playback order
-}
-
-interface Endpoint {
-  node: number;               // index into `nodes`
-  reorientation: Reorientation;
-}
-
-interface Reorientation {
-  mirror: boolean;
-  swap_players: boolean;
-  angle: number;              // radians, rotation about the +y axis
-  offset: Vec3;               // metres, translation applied after the rotation
-}
-```
-
-`frames` are keyframes. The legacy players interpolate linearly between consecutive frames
-(`interpolate_position` in `src/gm.js`). `detailed` transitions have denser keyframes, so players
-spend less time per keyframe on them (`src/playback.cpp`, `src/paths.cpp`, `src/composer.js`).
-
-`tags` holds only the transition's own `tags:` lines. The legacy search page also treats a
-transition as having tag *T* when both its endpoint nodes have *T* (`is_tagged` in
-`src/metadata.hpp`). That is a query rule, and it is not baked into the export.
-
-`from.node` and `to.node` can be the same node: transition 1225 goes from node 506 back to a
-reoriented (mirrored and swapped) copy of it.
-
-### Reorientation: what it means and how to apply it
-
-Positions in GrappleMap are equal *up to reorientation*. The same position can occur rotated about
-the vertical axis, moved across the mat, mirrored left/right, or with the two players' roles
-swapped. A node stores one canonical pose, and every transition endpoint says how to turn that
+Positions in GrappleMap are equal *up to reorientation*. The same position can occur rotated
+about the vertical axis, moved across the mat, mirrored left/right, or with the two players'
+roles swapped. A position stores one pose, and every transition endpoint says how to turn that
 pose into the transition's actual first or last frame:
 
 ```
-frames[0]                 ≈ reorient(nodes[from.node].pose, from.reorientation)
-frames[frames.length - 1] ≈ reorient(nodes[to.node].pose,   to.reorientation)
+frames[0]                 ≈ reorient(position(from.position).pose, from.reorientation)
+frames[frames.length - 1] ≈ reorient(position(to.position).pose,   to.reorientation)
 ```
 
 `reorient(pose, r)` applies these steps **in this order** (`PositionReorientation::operator()` in
-`src/positions.hpp`):
+`src/positions.hpp`, `reorient` in `@grapplemap/data`):
 
 1. **Rotate and translate** every joint `[x, y, z]` of both players:
    ```
@@ -165,71 +273,94 @@ frames[frames.length - 1] ≈ reorient(nodes[to.node].pose,   to.reorientation)
    y' =  y                               + offset[1]
    z' = -sin(angle) * x + cos(angle) * z + offset[2]
    ```
-2. **If `mirror`**: negate x of every joint (`x' = -x`), **and** swap each player's left/right
-   joints (LeftToe <-> RightToe, ... LeftFingers <-> RightFingers, which are the 10 adjacent
-   pairs). Without the swap, a mirrored player would have their left limbs on their right side.
+2. **If `mirror`**: negate x of every joint, **and** swap each player's left/right joints (the 10
+   adjacent pairs). Without the swap, a mirrored player would have their left limbs on their
+   right side.
 3. **If `swap_players`**: swap the two players, `[p0, p1] -> [p1, p0]`.
 
-"≈" means each joint lands within 4 cm (squared distance ≤ 0.0016 m², the database's
-`basicallySame` tolerance). Endpoints are matched with that tolerance, and the frames themselves
-are stored exactly. In the current database the worst endpoint mismatch is 0.000278 m²
-(about 1.7 cm). To play a sequence of transitions seamlessly, compute each transition's frames
-in the coordinate frame of the previous one (compose the reorientations), the way the composer
-and `src/paths.cpp` do. Don't snap frames to node poses.
+"≈" means that each joint lands within 4 cm (squared distance ≤ 0.0016 m², the database's
+`basicallySame` tolerance). In the current database the worst endpoint is 0.000278 m² (about
+1.7 cm). The frames themselves are stored exactly. To play a sequence of transitions seamlessly,
+compute each transition's frames in the coordinate frame of the previous one (compose the
+reorientations, like `followSteps` in `@grapplemap/data`). Don't snap frames to position poses.
 
-`angle` and `offset` are computed doubles, printed as the shortest decimal that round-trips to the
-same double. They can carry float noise such as `9.4e-16` instead of `0`. `offset[1]` is 0 for
-every endpoint in the current database, but readers should still apply it. For inverse and
-composition, see `inverse`/`compose` in `src/positions.cpp` and `src/math.hpp`.
+## Frames files
 
-## Steps (`incoming` / `outgoing`)
+`frames/<id>.<hash>.json` (the path is `index.json` `frames.path`):
 
 ```ts
-interface Step { transition: number; reverse: boolean; }
+interface FramesFile {
+  format: "grapplemap-frames";
+  format_version: 2;
+  transition: string;  // the transition id
+  frames: string[];    // frame_count encoded poses, in playback order
+}
 ```
 
-These are the ways to traverse the graph through a node, derived from the transitions
-(`Graph::compute_in_out` in `src/graph.cpp`):
+Frames are keyframes, and players interpolate linearly between consecutive ones. `detailed`
+transitions have denser keyframes, so players spend less time per keyframe on them.
 
-- each transition *t* is in `nodes[t.from.node].outgoing` and `nodes[t.to.node].incoming` as
-  `{transition: t.id, reverse: false}`;
-- if *t* is `bidirectional`, it is also in `nodes[t.to.node].outgoing` and
-  `nodes[t.from.node].incoming` as `{transition: t.id, reverse: true}` (played backwards, from the
-  last frame to the first).
+`frames-all.json` has all of them: `{ format: "grapplemap-frames-bundle", format_version: 2,
+db_md5, frames: { [transitionId]: string[] } }`.
 
-The order is by transition id, with the non-reversed entry before the reversed one.
+## `manifest.json`
 
-## Descriptions
+```ts
+interface Manifest {
+  format: "grapplemap-manifest";
+  format_version: 2;
+  db_md5: string;
+  revision: string | null;
+  legacy_db_md5: string | null;
+  counts: { positions: number; unnamed_positions: number; transitions: number; frames: number; tags: number };
+  index: { path: "index.json"; bytes: number; sha256: string };
+  frames_bundle: { path: "frames-all.json"; bytes: number; sha256: string };
+  frames_files: { path: string; count: number; bytes: number };  // path = index.json frames.path
+}
+```
 
-`description` holds the raw text lines that precede the pose(s) in `GrappleMap.txt`, verbatim:
-
-- Line 0 is the **name**. Inside names, the two-character sequence backslash + `n` (written
-  `\\n` in JSON) is a deliberate line break for display, e.g. `"side ctrl w/\\nnear open
-  elbow\\nand crossface"`. The legacy pages replace it with a space or `<br>`. The name `...`
-  marks an unnamed intermediate transition.
-- `tags: a b c` lines are parsed into `tags`, and `properties: x y` lines into `properties`
-  (whitespace-separated; there can be more than one such line).
-- `ref: <source> @ <timestamp/page>` lines cite instructional material. `todo:` lines and other
-  free text also occur. These lines are kept as they are and not parsed further.
+An importer can poll `manifest.json` and re-import when `db_md5` changes. (`revision` changes on
+every build of the repository, the data only when `db_md5` does.)
 
 ## Line numbers
 
 `line_nr` is the **0-based index of the entity's first pose line** in `GrappleMap.txt`.
-Equivalently, it is the 1-based line number of its last description line. This is the value the
-C++ code and the legacy UI (search page tooltips "@ line N") use. It is one past the description
-because of a quirk in `readSeqs`. The description starts at `line_nr - description.length`
-(0-based).
+Equivalently, it is the 1-based line number of its last description line (a quirk of the C++
+`readSeqs`, kept for compatibility with the legacy UI's "@ line N").
 
-## Guarantees checked by the round-trip test
+## Changes from version 1
 
-`tests/roundtrip.sh` (run by CI, and by the Docker `test` target) checks the export against
-an independent Python decoder of `GrappleMap.txt` (`tests/check_json.py`):
+Version 1 was `grapplemap.json`, written by the C++ `grapplemap-tojson` (`--db GrappleMap.txt
+--output grapplemap.json`). The Docker `site` target still builds it while the C++ is in the repo.
 
-- named nodes and transitions match the file's records one to one, in order: descriptions, names,
-  tags, properties, line numbers and **every pose coordinate exactly** (in mm);
-- a few hand-decoded joints are pinned;
-- unnamed nodes come after all named nodes and carry no metadata;
-- `detailed` and `bidirectional` agree with `properties`, and top-level `tags` is the union;
-- every endpoint satisfies the reorientation equation above within tolerance;
-- `incoming` and `outgoing` follow the rules in "Steps";
-- and, separately, loading and re-saving the database reproduces it byte for byte.
+- Ids: array indices (`nodes[i].id`, `transitions[i].id`) became stable string ids. Endpoints are
+  `{ position: id }` (were `{ node: index }`), and steps reference transition ids. v1 index *i*
+  is `legacy_index` *i* (same database, so every v1 entity is in v2).
+- `nodes` became `positions`, and the one file became `index.json` plus lazily loaded frames
+  files (and the bundle).
+- Poses: JSON numbers became encoded strings (exactly the same values).
+- `name` is display text (no `\n` markers) plus `name_lines`. `description` (the raw lines) is
+  replaced by `tags`, `properties`, `references` and `notes`.
+- New booleans `top` and `bottom`. `frames` became `frame_count` and `frames_hash`.
+- Reorientation numbers are rounded to 6 decimals (they were full doubles with float noise).
+- `format: "grapplemap"` became `"grapplemap-index"`, and `format_version` 1 became 2. New:
+  `revision`, `legacy_db_md5`, `frames`.
+
+## Guarantees checked by tests
+
+`npm test` in `web/` (Vitest) checks that:
+
+- the TypeScript graph builder (`buildGraph`, a port of the C++ loader) gives exactly the C++
+  graph: the same positions in the same order (named and unnamed), every pose and frame exact,
+  the same endpoints and steps, reorientations within 1e-12 (`packages/data/test/parity.test.ts`,
+  against `grapplemap-tojson` output; skipped when that file is absent);
+- v2's `legacy_index` *i* is v1's entity *i*, with the same tags, properties and steps;
+- every endpoint, with the rounded reorientations, satisfies the reorientation equation within
+  the 4 cm tolerance;
+- `data/ids.json` matches `GrappleMap.txt`, re-identification is idempotent, minting is
+  deterministic, and ids survive synthetic edits (a position inserted at the top of the file,
+  renames, deletions, nudged poses) (`web/scripts/ids.test.ts`);
+- the loader validates every file it reads (`parseGrappleMapIndex`, `parseFramesFile`).
+
+`tests/roundtrip.sh` (the Docker `test` target) still checks the C++ side: loading and re-saving
+reproduces `GrappleMap.txt` byte for byte, and v1 agrees with an independent Python decoder.

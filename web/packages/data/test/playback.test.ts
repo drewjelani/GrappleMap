@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_VIEWS,
   doubleFrames,
+  ENDPOINT_TOLERANCE,
   framesHeadHeight,
   Joint,
   maxJointDistanceSq,
@@ -12,14 +13,16 @@ import {
   parseViewCode,
   playbackDuration,
   playbackFrames,
+  playbackPreview,
   rotateViewLeft,
   rotateViewRight,
   samplePlayback,
   smoothingFactor,
+  targetTransitions,
   viewCamera,
   viewCode,
 } from "../src/index.ts";
-import { db, haveJson } from "./db.ts";
+import { db, P, T } from "./db.ts";
 
 function flatPose(v: number): Pose {
   return [Array.from({ length: 23 }, () => [v, v, v]), Array.from({ length: 23 }, () => [v, v, v])];
@@ -81,17 +84,17 @@ describe("views", () => {
   });
 });
 
-describe.skipIf(!haveJson)("playbackFrames (grapplemap.json)", () => {
+describe("playbackFrames", () => {
   it("position: one canonical keyframe", () => {
-    const f = playbackFrames(db(), { kind: "position", node: 0 });
+    const f = playbackFrames(db(), { kind: "position", position: P(0).id });
     expect(f.length).toBe(1);
   });
 
-  it("transition: densified unless detailed, starts canonical, colours match the start node", () => {
+  it("transition: densified unless detailed, starts canonical, colours match the start position", () => {
     const d = db();
     for (const t of d.transitions) {
       const f = playbackFrames(d, { kind: "transition", transition: t.id });
-      expect(f.length).toBe(t.detailed ? t.frames.length : 2 * t.frames.length - 1);
+      expect(f.length).toBe(t.detailed ? t.frame_count : 2 * t.frame_count - 1);
       const start = f[0] as Pose;
       const c0 = start[0][Joint.Core] ?? [0, 0, 0];
       const c1 = start[1][Joint.Core] ?? [0, 0, 0];
@@ -101,17 +104,38 @@ describe.skipIf(!haveJson)("playbackFrames (grapplemap.json)", () => {
     }
   });
 
+  it("preview: the first frame within the endpoint tolerance (no frames needed)", () => {
+    const d = db();
+    let worst = 0;
+    for (const t of d.transitions)
+      for (const reverse of t.bidirectional ? [false, true] : [false]) {
+        const target = { kind: "transition", transition: t.id, reverse } as const;
+        const f = playbackFrames(d, target);
+        const p = playbackPreview(d, target) as Pose;
+        worst = Math.max(worst, maxJointDistanceSq(f[0] as Pose, p));
+      }
+    // Same tolerance as the endpoints, plus slack for the slightly different canonical orientation.
+    expect(worst).toBeLessThan(4 * ENDPOINT_TOLERANCE);
+    expect(playbackPreview(d, { kind: "steps", steps: [] })).toBeNull();
+    expect(playbackPreview(d, { kind: "position", position: P(0).id })).toEqual(
+      playbackFrames(d, { kind: "position", position: P(0).id })[0],
+    );
+  });
+
   it("steps: seamless and length adds up", () => {
     const d = db();
-    const t0 = d.transitions[0];
-    const n = d.nodes[t0?.to.node ?? 0];
-    const next = n?.outgoing[0];
-    if (!t0 || !next) throw new Error("setup");
-    const f = playbackFrames(d, { kind: "steps", steps: [{ transition: 0, reverse: false }, next] });
-    const a = playbackFrames(d, { kind: "transition", transition: 0 }).length;
+    const t0 = T(0);
+    const next = d.position(t0.to.position)?.outgoing[0];
+    if (!next) throw new Error("setup");
+    const first = { transition: t0.id, reverse: false };
+    const f = playbackFrames(d, { kind: "steps", steps: [first, next] });
+    const a = playbackFrames(d, { kind: "transition", transition: t0.id }).length;
     const b = playbackFrames(d, { kind: "transition", transition: next.transition, reverse: next.reverse }).length;
     expect(f.length).toBe(a + b - 1);
     for (let i = 1; i < f.length; i++) expect(maxJointDistanceSq(f[i - 1] as Pose, f[i] as Pose)).toBeLessThan(0.3);
     expect(framesHeadHeight(f)).toBeGreaterThanOrEqual(0.8);
+    expect(targetTransitions({ kind: "steps", steps: [first, next, first] })).toEqual(
+      [t0.id, next.transition].filter((x, i, a) => a.indexOf(x) === i),
+    );
   });
 });
