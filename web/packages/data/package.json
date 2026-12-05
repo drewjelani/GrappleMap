@@ -1,0 +1,21 @@
+{
+  "name": "@grapplemap/data",
+  "version": "0.1.0",
+  "description": "Types, loader, GrappleMap.txt decoder, pose math and graph helpers for GrappleMap data",
+  "license": "SEE LICENSE IN ../../../LICENSE",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}
