@@ -100,7 +100,7 @@ pkg_check_modules(OSMESA REQUIRED IMPORTED_TARGET osmesa)
 find_library(GLU_LIBRARY NAMES GLU REQUIRED)
 find_package(PNG REQUIRED)
 find_package(Threads REQUIRED)
-find_package(Boost REQUIRED CONFIG COMPONENTS program_options filesystem system)
+find_package(Boost REQUIRED CONFIG COMPONENTS program_options)
 
 find_path(GLM_INCLUDE_DIR glm/glm.hpp DOC "Directory containing glm/")
 
@@ -131,7 +131,7 @@ endforeach()
 
 set(GM_RENDER_LIBS
 	PkgConfig::OSMESA ${GLU_LIBRARY} PkgConfig::FTGL PkgConfig::FREETYPE PNG::PNG
-	Boost::program_options Boost::filesystem Boost::system Threads::Threads PkgConfig::GVC)
+	Boost::program_options Threads::Threads PkgConfig::GVC)
 
 add_executable(grapplemap-mkpospages ${SRC}/mkpospages.cpp)
 target_link_libraries(grapplemap-mkpospages PRIVATE gm_core gm_rendering ${GM_RENDER_LIBS})

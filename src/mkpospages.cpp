@@ -1,6 +1,3 @@
-#define BOOST_NO_CXX11_SCOPED_ENUMS
-	// see https://www.robertnitsch.de/notes/cpp/cpp11_boost_filesystem_undefined_reference_copy_file
-
 #include "png.h"
 #include "util.hpp"
 #include "headings.hpp"
@@ -12,7 +9,7 @@
 #include "images.hpp"
 #include "metadata.hpp"
 #include <boost/program_options.hpp>
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <iostream>
 #include <iomanip>
 #include <vector>
@@ -769,11 +766,11 @@ int main(int const argc, char const * const * const argv)
 
 		string const output_dir = config->output_dir;
 
-		boost::filesystem::create_directory(config->output_dir + "/GrappleMap");
-		boost::filesystem::create_directory(output_dir + "/position");
-		boost::filesystem::create_directory(output_dir + "/graphs");
-		boost::filesystem::create_directory(output_dir + "/res");
-		boost::filesystem::create_directory(output_dir + "/res/store");
+		std::filesystem::create_directory(config->output_dir + "/GrappleMap");
+		std::filesystem::create_directory(output_dir + "/position");
+		std::filesystem::create_directory(output_dir + "/graphs");
+		std::filesystem::create_directory(output_dir + "/res");
+		std::filesystem::create_directory(output_dir + "/res/store");
 
 		Graph const graph = loadGraph(config->db);
 

@@ -6,7 +6,7 @@
 #include "rendering.hpp"
 #include <GL/osmesa.h>
 #include <unordered_set>
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <gvc.h>
 #include <future>
 #include <queue>
@@ -105,7 +105,7 @@ class ThreadPool
 
 namespace GrappleMap {
 
-namespace fs = boost::filesystem;
+namespace fs = std::filesystem;
 
 struct VideoGenerationJob
 {

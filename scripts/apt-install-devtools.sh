@@ -13,8 +13,6 @@ apt-get install --no-install-recommends -yqq \
   libftgl-dev \
   libboost-dev \
   libboost-program-options-dev \
-  libboost-filesystem-dev \
-  libboost-system-dev \
   libosmesa6-dev \
   libglu1-mesa-dev \
   libpng-dev \

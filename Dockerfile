@@ -19,7 +19,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       pkg-config g++ \
       libgraphviz-dev libfreetype-dev libftgl-dev \
       libboost-dev libboost-program-options-dev \
-      libboost-filesystem-dev libboost-system-dev \
       libosmesa6-dev libglu1-mesa-dev libpng-dev libglm-dev \
     && rm -rf /var/lib/apt/lists/*
 # Ubuntu 22.04 ships CMake 3.22; the presets need >= 3.24.
@@ -58,7 +57,7 @@ COPY --from=assemble /site /
 FROM --platform=linux/amd64 ubuntu:22.04 AS pospages
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ffmpeg fonts-dejavu-core libosmesa6 libglu1-mesa libftgl2 libpng16-16 \
-      libboost-program-options1.74.0 libboost-filesystem1.74.0 libgvc6 libcgraph6 \
+      libboost-program-options1.74.0 libgvc6 libcgraph6 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /gm
 COPY --from=native /gm/build/native/grapplemap-mkpospages /usr/local/bin/
