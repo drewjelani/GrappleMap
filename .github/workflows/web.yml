@@ -1,0 +1,138 @@
+name: web
+
+# The TypeScript side (web/): @grapplemap/data, @grapplemap/player, the demo, and the
+# grapplemap.json / grapplemap.sqlite exports. Every push and PR: build grapplemap.json (Docker
+# `site` target), then Biome, typecheck, Vitest (incl. decoder parity with tojson), build, the
+# demo's Playwright test, and the SQLite export. Pushes to master also refresh the rolling
+# `data-latest` release with both files.
+
+on:
+  push:
+    paths:
+      - "web/**"
+      - "src/**"
+      - "GrappleMap.txt"
+      - "Dockerfile"
+      - "scripts/**"
+      - "vendor/**"
+      - "doc/json-format.md"
+      - "doc/sqlite-format.md"
+      - ".github/workflows/web.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "src/**"
+      - "GrappleMap.txt"
+      - "Dockerfile"
+      - "scripts/**"
+      - "vendor/**"
+      - "doc/json-format.md"
+      - "doc/sqlite-format.md"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+permissions:
+  contents: read
+
+env:
+  GM_JSON: ${{ github.workspace }}/out/grapplemap.json
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build grapplemap.json (docker target `site`)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: site
+          build-args: |
+            JOBS=4
+            GM_REVISION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          outputs: type=local,dest=out
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      - name: Biome
+        run: npx biome ci .
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Vitest
+        run: npm test
+
+      - name: Build packages + demo
+        run: npm run build
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Playwright (demo)
+        run: npm run e2e
+
+      - name: Build grapplemap.sqlite
+        run: node scripts/build-sqlite.ts --json "$GM_JSON" --out ../out/grapplemap.sqlite
+
+      - name: Upload exports
+        uses: actions/upload-artifact@v4
+        with:
+          name: grapplemap-data
+          path: |
+            out/grapplemap.json
+            out/grapplemap.sqlite
+
+      - name: Upload test artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-test-failure
+          path: web/packages/demo/test-results/
+          if-no-files-found: ignore
+
+  release:
+    needs: web
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: data-latest-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: grapplemap-data
+          path: out
+
+      - name: Publish rolling release `data-latest`
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          md5=$(python3 -c 'import json; print(json.load(open("out/grapplemap.json"))["db_md5"])')
+          notes="Rolling export of GrappleMap.txt at ${GITHUB_SHA} (db_md5 ${md5}).
+          grapplemap.json: doc/json-format.md; grapplemap.sqlite: doc/sqlite-format.md."
+          # Recreate so the tag follows master.
+          gh release delete data-latest --yes --cleanup-tag || true
+          gh release create data-latest out/grapplemap.json out/grapplemap.sqlite \
+            --target "$GITHUB_SHA" --title "Data (latest master)" --notes "$notes" --latest=false
