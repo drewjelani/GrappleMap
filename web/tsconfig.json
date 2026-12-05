@@ -1,0 +1,4 @@
+{
+  "files": [],
+  "references": [{ "path": "packages/data" }, { "path": "packages/player" }]
+}

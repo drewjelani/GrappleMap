@@ -1,0 +1,30 @@
+{
+  "name": "grapplemap-web",
+  "private": true,
+  "description": "GrappleMap web packages: @grapplemap/data, @grapplemap/player, the demo app and the export scripts",
+  "type": "module",
+  "workspaces": [
+    "packages/data",
+    "packages/player",
+    "packages/demo"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "biome check .",
+    "fix": "biome check --write .",
+    "typecheck": "tsc -b && tsc -p packages/data/tsconfig.test.json && tsc -p packages/demo/tsconfig.json && tsc -p scripts/tsconfig.json",
+    "test": "vitest run",
+    "build": "tsc -b && npm run build -w @grapplemap/demo",
+    "e2e": "npm run e2e -w @grapplemap/demo",
+    "build:sqlite": "node scripts/build-sqlite.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
