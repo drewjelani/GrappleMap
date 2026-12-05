@@ -1,26 +1,29 @@
 import {
-  descriptionNotes,
   displayName,
   type GrappleMapDb,
-  getNode,
+  getPosition,
   getTransition,
-  references,
+  isPositionId,
+  type PositionId,
+  type Reference,
   type Step,
   stepFrom,
   stepTo,
   type View,
 } from "@grapplemap/data";
 import { GrappleMapPlayer } from "@grapplemap/player";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 import styles from "../components/components.module.css";
 import { ThumbCard } from "../components/ThumbCard.tsx";
 import { ViewControls } from "../components/ViewControls.tsx";
 import { useDb } from "../db.tsx";
+import { transitionTitle } from "../lib/titles.ts";
 import {
   formatComposerQuery,
   formatExplorerQuery,
   formatSearchQuery,
   parseSearchQuery,
+  positionPath,
   positionQuery,
 } from "../lib/urls.ts";
 import { useQueryState } from "../lib/useQueryState.ts";
@@ -28,6 +31,10 @@ import NotFound from "./NotFound.tsx";
 import page from "./pages.module.css";
 
 const parseView = (search: string) => parseSearchQuery(search).view;
+
+function ReferenceItem({ r }: { r: Reference }) {
+  return <li>{r.url ? <a href={r.url}>{r.text}</a> : r.text}</li>;
+}
 
 function TransitionList({
   db,
@@ -37,7 +44,7 @@ function TransitionList({
   view,
 }: {
   db: GrappleMapDb;
-  node: number;
+  node: PositionId;
   steps: Step[];
   direction: "in" | "out";
   view: View;
@@ -54,8 +61,8 @@ function TransitionList({
         <ul className={styles.grid} data-testid={`${direction}-transitions`}>
           {steps.map((s) => {
             const t = getTransition(db, s.transition);
-            const other = direction === "in" ? stepFrom(db, s).node : stepTo(db, s).node;
-            const otherName = other === node ? "itself" : displayName(getNode(db, other));
+            const other = direction === "in" ? stepFrom(db, s).position : stepTo(db, s).position;
+            const otherName = other === node ? "itself" : displayName(getPosition(db, other));
             return (
               <ThumbCard
                 key={`${s.transition}${s.reverse ? "r" : ""}`}
@@ -63,12 +70,12 @@ function TransitionList({
                 target={{ kind: "transition", transition: s.transition, reverse: s.reverse }}
                 view={view}
                 to={`/composer/${formatComposerQuery({ kind: "steps", steps: [s] }, view)}`}
-                title={`${t.description.join("\n").replace(/\\n/g, " ")}\n(t${t.id}${s.reverse ? ", reversed" : ""})`}
+                title={transitionTitle(t, s.reverse)}
                 caption={displayName(t)}
                 footer={
                   <>
                     {direction === "in" ? "from " : "to "}
-                    <Link to={`/position/${other}${positionQuery(view)}`}>{otherName}</Link>
+                    <Link to={positionPath(other, view)}>{otherName}</Link>
                   </>
                 }
               />
@@ -84,21 +91,26 @@ export default function PositionPage() {
   const db = useDb();
   const navigate = useNavigate();
   const [view, setView] = useQueryState(parseView, positionQuery);
+  const { search } = useLocation();
   const raw = useParams().id ?? "";
-  const id = /^\d+$/.test(raw) ? Number(raw) : -1;
-  const node = db.nodes[id];
+  // Old index-based URL (position/123): redirect to the id.
+  if (/^\d+$/.test(raw)) {
+    const legacy = db.legacyPosition(Number(raw));
+    return legacy ? <Navigate replace to={`/position/${legacy.id}${search}`} /> : <NotFound />;
+  }
+  const node = isPositionId(raw) ? db.position(raw) : undefined;
   if (!node) return <NotFound />;
+  const id = node.id;
 
-  const notes = descriptionNotes(node).filter((l) => !l.startsWith("ref:"));
-  const refs = references(node);
-  const go = (delta: number) =>
-    navigate(`/position/${(id + delta + db.nodes.length) % db.nodes.length}${positionQuery(view)}`);
+  const n = db.positions.length;
+  const neighbour = (delta: number) => db.positions[(node.index + delta + n) % n] ?? node;
+  const go = (delta: number) => navigate(positionPath(neighbour(delta).id, view));
 
   return (
     <article className={page.position} data-ready="true" data-node={id}>
       <header className={page.positionHeader}>
-        <h1 className={page.positionTitle}>{node.name === null ? `Position ${id}` : displayName(node)}</h1>
-        <span className={page.muted}>p{id}</span>
+        <h1 className={page.positionTitle}>{node.name === null ? "Unnamed position" : displayName(node)}</h1>
+        <span className={page.muted}>{id}</span>
       </header>
 
       <div className={page.positionMain}>
@@ -108,8 +120,8 @@ export default function PositionPage() {
         <aside className={page.positionInfo}>
           <ViewControls view={view} onChange={setView} />
           <p className={page.links}>
-            <Link to={`/composer/${formatComposerQuery({ kind: "position", node: id }, view)}`}>Composer</Link>
-            <Link to={`/explorer/${formatExplorerQuery({ nodes: [id], view })}`}>Explorer</Link>
+            <Link to={`/composer/${formatComposerQuery({ kind: "position", position: id }, view)}`}>Composer</Link>
+            <Link to={`/explorer/${formatExplorerQuery({ positions: [id], view })}`}>Explorer</Link>
             <Link
               to={`/${formatSearchQuery({ tags: node.tags.map((tag) => ({ tag, include: true })), text: "", view, positionPage: 0, transitionPage: 0 })}`}
             >
@@ -134,30 +146,31 @@ export default function PositionPage() {
             </div>
           )}
           {node.properties.length > 0 && <p className={page.muted}>Properties: {node.properties.join(", ")}</p>}
-          {notes.length > 0 && (
+          {node.notes.length > 0 && (
             <div className={page.notes}>
-              {notes.map((l, i) => (
+              {node.notes.map((l, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: lines of a fixed text
                 <p key={i}>{l}</p>
               ))}
             </div>
           )}
-          {refs.length > 0 && (
+          {node.references.length > 0 && (
             <div>
               <h2 className={page.small}>References</h2>
               <ul className={page.refs}>
-                {refs.map((r) => (
-                  <li key={r}>{r}</li>
+                {node.references.map((r, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: lines of a fixed text
+                  <ReferenceItem key={i} r={r} />
                 ))}
               </ul>
             </div>
           )}
           <p className={page.links}>
-            <button type="button" onClick={() => go(-1)}>
-              ‹ p{(id - 1 + db.nodes.length) % db.nodes.length}
+            <button type="button" onClick={() => go(-1)} title={displayName(neighbour(-1))}>
+              ‹ Previous
             </button>
-            <button type="button" onClick={() => go(1)}>
-              p{(id + 1) % db.nodes.length} ›
+            <button type="button" onClick={() => go(1)} title={displayName(neighbour(1))}>
+              Next ›
             </button>
           </p>
         </aside>

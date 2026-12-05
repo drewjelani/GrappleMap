@@ -37,12 +37,9 @@ function Header() {
         <NavLink to="/explorer/" className={nav}>
           Explorer
         </NavLink>
-        {/* Static pages outside the SPA: plain links (full page loads). */}
+        {/* The wasm editor is a static page outside the SPA: a plain link (full page load). */}
         <a href={`${BASE}editor/`} className={styles.navLink}>
           Editor
-        </a>
-        <a href={`${BASE}legacy/`} className={styles.navLink}>
-          Legacy
         </a>
       </nav>
     </header>

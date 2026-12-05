@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { db, P, T } from "../../packages/data/test/db.ts";
 import {
   clampPage,
   formatComposerQuery,
@@ -8,7 +9,10 @@ import {
   parseExplorerQuery,
   parseLegacyPositionFile,
   parseSearchQuery,
+  positionPath,
   positionQuery,
+  resolveLegacyDrill,
+  resolveLegacyPositions,
   splitQuery,
 } from "../src/lib/urls.ts";
 
@@ -71,45 +75,83 @@ describe("search URLs", () => {
   });
 });
 
+const A = "t_02djpsvg";
+const B = "t_02fy2v7q";
+
 describe("composer URLs", () => {
-  it("reads steps and start positions", () => {
-    expect(parseComposerQuery("?12,-34").drill).toEqual({
+  it("reads steps and start positions by id", () => {
+    expect(parseComposerQuery(`?${A},-${B}`).drill).toEqual({
       kind: "steps",
       steps: [
-        { transition: 12, reverse: false },
-        { transition: 34, reverse: true },
+        { transition: A, reverse: false },
+        { transition: B, reverse: true },
       ],
     });
-    expect(parseComposerQuery("?p123").drill).toEqual({ kind: "position", node: 123 });
+    expect(parseComposerQuery("?p_kmxsd9z9").drill).toEqual({ kind: "position", position: "p_kmxsd9z9" });
     expect(parseComposerQuery("").drill).toBeNull();
-    expect(parseComposerQuery("?x,y").drill).toBeNull();
+    expect(parseComposerQuery("?x,y")).toEqual({ drill: null, legacy: null, view: { heading: 1, mirror: false } });
+  });
+
+  it("reads the legacy index forms separately", () => {
+    expect(parseComposerQuery("?12,-34")).toEqual({
+      drill: null,
+      legacy: {
+        kind: "steps",
+        steps: [
+          { index: 12, reverse: false },
+          { index: 34, reverse: true },
+        ],
+      },
+      view: { heading: 1, mirror: false },
+    });
+    expect(parseComposerQuery("?p123&v=n").legacy).toEqual({ kind: "position", index: 123 });
+  });
+
+  it("resolves legacy drills through the alias table", () => {
+    expect(resolveLegacyDrill(db(), { kind: "steps", steps: [{ index: 12, reverse: true }] })).toEqual({
+      kind: "steps",
+      steps: [{ transition: T(12).id, reverse: true }],
+    });
+    expect(resolveLegacyDrill(db(), { kind: "position", index: 0 })).toEqual({ kind: "position", position: P(0).id });
+    expect(resolveLegacyDrill(db(), { kind: "position", index: 99_999 })).toBeNull();
   });
 
   it("round-trips", () => {
-    const drill = { kind: "steps" as const, steps: [{ transition: 5, reverse: true }] };
-    expect(formatComposerQuery(drill)).toBe("?-5");
-    expect(formatComposerQuery({ kind: "position", node: 9 }, { heading: 0, mirror: false })).toBe("?p9&v=n");
-    expect(parseComposerQuery("?p9&v=n")).toEqual({
-      drill: { kind: "position", node: 9 },
+    const drill = { kind: "steps" as const, steps: [{ transition: A, reverse: true }] };
+    expect(formatComposerQuery(drill)).toBe(`?-${A}`);
+    expect(parseComposerQuery(formatComposerQuery(drill)).drill).toEqual(drill);
+    expect(formatComposerQuery({ kind: "position", position: "p_kmxsd9z9" }, { heading: 0, mirror: false })).toBe(
+      "?p_kmxsd9z9&v=n",
+    );
+    expect(parseComposerQuery("?p_kmxsd9z9&v=n")).toEqual({
+      drill: { kind: "position", position: "p_kmxsd9z9" },
+      legacy: null,
       view: { heading: 0, mirror: false },
     });
   });
 });
 
 describe("explorer URLs", () => {
-  it("reads node lists, dropping junk and duplicates", () => {
-    expect(parseExplorerQuery("?600,601,x,600").nodes).toEqual([600, 601]);
-    expect(formatExplorerQuery({ nodes: [3, 4], view: { heading: 1, mirror: false } })).toBe("?3,4");
+  it("reads position id lists (dropping junk and duplicates) and legacy indices", () => {
+    const q = parseExplorerQuery("?p_kmxsd9z9,p_a33tp7j4,x,p_kmxsd9z9");
+    expect(q.positions).toEqual(["p_kmxsd9z9", "p_a33tp7j4"]);
+    expect(q.legacy).toEqual([]);
+    expect(parseExplorerQuery("?600,601,600").legacy).toEqual([600, 601]);
+    expect(resolveLegacyPositions(db(), [1, 0, 99_999])).toEqual([P(1).id, P(0).id]);
+    expect(formatExplorerQuery({ positions: ["p_kmxsd9z9", "p_a33tp7j4"], view: { heading: 1, mirror: false } })).toBe(
+      "?p_kmxsd9z9,p_a33tp7j4",
+    );
   });
 });
 
 describe("position URLs", () => {
   it("parses legacy mkpospages file names", () => {
-    expect(parseLegacyPositionFile("p123e.html")).toEqual({ node: 123, view: { heading: 1, mirror: false } });
-    expect(parseLegacyPositionFile("p7W.html")).toEqual({ node: 7, view: { heading: 3, mirror: true } });
+    expect(parseLegacyPositionFile("p123e.html")).toEqual({ index: 123, view: { heading: 1, mirror: false } });
+    expect(parseLegacyPositionFile("p7W.html")).toEqual({ index: 7, view: { heading: 3, mirror: true } });
     expect(parseLegacyPositionFile("p7e320x240.png")).toBeNull();
     expect(positionQuery({ heading: 0, mirror: true })).toBe("?v=N");
     expect(positionQuery({ heading: 1, mirror: false })).toBe("");
+    expect(positionPath("p_kmxsd9z9", { heading: 0, mirror: true })).toBe("/position/p_kmxsd9z9?v=N");
   });
 
   it("clamps pages", () => {

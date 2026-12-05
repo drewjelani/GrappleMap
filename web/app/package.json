@@ -5,7 +5,7 @@
   "description": "GrappleMap web app (search, position pages, composer, explorer), served at /grapplemap/",
   "type": "module",
   "scripts": {
-    "data": "node copy-data.ts",
+    "data": "node export-data.ts",
     "dev": "npm run data && vite",
     "build": "npm run data && vite build",
     "preview": "vite preview",

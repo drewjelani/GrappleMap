@@ -2,16 +2,17 @@ import {
   displayName,
   explorerSubgraph,
   type GrappleMapDb,
-  getNode,
+  getPosition,
   getTransition,
-  nameLines,
   neighbours,
+  type PositionId,
   type Step,
+  type TransitionId,
   type View,
 } from "@grapplemap/data";
 import { GrappleMapPlayer } from "@grapplemap/player";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { ViewControls } from "../components/ViewControls.tsx";
 import { useDb } from "../db.tsx";
 import { bounds, forceLayout, type Point } from "../lib/forceLayout.ts";
@@ -21,29 +22,28 @@ import {
   formatExplorerQuery,
   formatSearchQuery,
   parseExplorerQuery,
-  positionQuery,
+  positionPath,
+  resolveLegacyPositions,
 } from "../lib/urls.ts";
 import { useQueryState } from "../lib/useQueryState.ts";
 import page from "./pages.module.css";
 
 const COLORS = { top: "#c62828", bottom: "#1f4fd8", none: "#333" } as const;
 
-function edgeColor(db: GrappleMapDb, transition: number): keyof typeof COLORS {
-  const p = getTransition(db, transition).properties;
-  return p.includes("top") ? "top" : p.includes("bottom") ? "bottom" : "none";
+function edgeColor(db: GrappleMapDb, transition: TransitionId): keyof typeof COLORS {
+  const t = getTransition(db, transition);
+  return t.top ? "top" : t.bottom ? "bottom" : "none";
 }
 
-function shortLines(db: GrappleMapDb, node: number): string[] {
-  const n = getNode(db, node);
-  if (n.name === null) return [`p${node}`];
-  return nameLines(n.name)
-    .slice(0, 2)
-    .map((l) => (l.length > 24 ? `${l.slice(0, 23)}…` : l));
+function shortLines(db: GrappleMapDb, node: PositionId): string[] {
+  const n = getPosition(db, node);
+  if (n.name === null) return [node];
+  return n.name_lines.slice(0, 2).map((l) => (l.length > 24 ? `${l.slice(0, 23)}…` : l));
 }
 
 /** The step to animate when moving from `from` to an adjacent `to` (null if there is no forward move). */
-function stepBetween(db: GrappleMapDb, from: number, to: number): Step | null {
-  return neighbours(db, from).find((x) => x.node === to && x.direction === "out")?.step ?? null;
+function stepBetween(db: GrappleMapDb, from: PositionId, to: PositionId): Step | null {
+  return neighbours(db, from).find((x) => x.position === to && x.direction === "out")?.step ?? null;
 }
 
 const NODE_R = 9;
@@ -60,12 +60,12 @@ function Graph({
   db: GrappleMapDb;
   state: ExplorerState;
   expand: boolean;
-  onNode: (n: number) => void;
+  onNode: (n: PositionId) => void;
   onEdge: (s: Step) => void;
-  activeTransition: number | null;
+  activeTransition: TransitionId | null;
 }) {
-  const graph = useMemo(() => explorerSubgraph(db, state.nodes, { expand }), [db, state.nodes, expand]);
-  const previous = useRef(new Map<number, Point>());
+  const graph = useMemo(() => explorerSubgraph(db, state.positions, { expand }), [db, state.positions, expand]);
+  const previous = useRef(new Map<PositionId, Point>());
   const layout = useMemo(
     () => forceLayout(graph.nodes, graph.edges, { initial: previous.current, linkDistance: 110 }),
     [graph],
@@ -74,8 +74,8 @@ function Graph({
     previous.current = layout;
   }, [layout]);
   const box = bounds(layout.values(), 70, 520, 360);
-  const focus = state.nodes[0];
-  const selected = new Set(state.nodes);
+  const focus = state.positions[0];
+  const selected = new Set(state.positions);
   const key = (e: KeyboardEvent, f: () => void) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -137,7 +137,7 @@ function Graph({
               onClick={play}
               onKeyDown={(ev) => key(ev, play)}
             >
-              <title>{`${name} (t${e.transition})`}</title>
+              <title>{`${name} (${e.transition})`}</title>
               <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={14} />
               <line
                 x1={x1}
@@ -166,13 +166,13 @@ function Graph({
               transform={`translate(${p.x},${p.y})`}
               role="button"
               tabIndex={0}
-              aria-label={`Go to ${displayName(getNode(db, n))}`}
+              aria-label={`Go to ${displayName(getPosition(db, n))}`}
               aria-current={isFocus ? "true" : undefined}
               data-node={n}
               onClick={go}
               onKeyDown={(ev) => key(ev, go)}
             >
-              <title>{`${displayName(getNode(db, n))} (p${n})`}</title>
+              <title>{`${displayName(getPosition(db, n))} (${n})`}</title>
               <circle
                 r={isFocus ? FOCUS_R : NODE_R}
                 fill={isFocus ? "#9be39b" : selected.has(n) ? "#dce6ff" : "#fff"}
@@ -195,7 +195,7 @@ function Graph({
   );
 }
 
-function Player({ db, focus, step, view }: { db: GrappleMapDb; focus: number; step: Step | null; view: View }) {
+function Player({ db, focus, step, view }: { db: GrappleMapDb; focus: PositionId; step: Step | null; view: View }) {
   return step ? (
     <GrappleMapPlayer db={db} transition={step.transition} reverse={step.reverse} view={view} />
   ) : (
@@ -205,27 +205,44 @@ function Player({ db, focus, step, view }: { db: GrappleMapDb; focus: number; st
 
 export default function ExplorerPage() {
   const db = useDb();
+  const { pathname } = useLocation();
   const [state, setState] = useQueryState(parseExplorerQuery, formatExplorerQuery);
-  const nodes = state.nodes.filter((n) => db.nodes[n] !== undefined);
-  const [expand, setExpand] = useState(() => nodes.length <= 5);
+  const nodes = state.positions.filter((n) => db.position(n) !== undefined);
+  const legacy = resolveLegacyPositions(db, state.legacy);
+  const [expand, setExpand] = useState(() => nodes.length + legacy.length <= 5);
   const [step, setStep] = useState<Step | null>(null);
 
   // No positions in the URL: start at a random one, like the legacy explorer.
-  const missing = nodes.length === 0;
+  const missing = nodes.length === 0 && legacy.length === 0;
   useEffect(() => {
-    if (missing) setState({ nodes: [Math.floor(Math.random() * db.nodes.length)], view: state.view });
+    if (missing)
+      setState({
+        positions: [(db.positions[Math.floor(Math.random() * db.positions.length)] as { id: PositionId }).id],
+        legacy: [],
+        view: state.view,
+      });
   }, [missing, db, setState, state.view]);
+  // Old index-based link ("?600,601"): redirect to the ids.
+  if (state.legacy.length > 0 && legacy.length > 0)
+    return (
+      <Navigate
+        replace
+        to={{
+          pathname,
+          search: formatExplorerQuery({ positions: [...new Set([...legacy, ...nodes])], view: state.view }),
+        }}
+      />
+    );
   if (missing) return null;
 
-  const focus = nodes[0] as number;
-  const valid: ExplorerState = { nodes, view: state.view };
-  const moveTo = (n: number) => {
+  const focus = nodes[0] as PositionId;
+  const valid: ExplorerState = { positions: nodes, view: state.view };
+  const moveTo = (n: PositionId) => {
     if (n === focus) return;
     setStep(stepBetween(db, focus, n));
-    setState({ nodes: [n, ...nodes.filter((x) => x !== n)], view: state.view }, { push: true });
+    setState({ positions: [n, ...nodes.filter((x) => x !== n)], legacy: [], view: state.view }, { push: true });
   };
-  const focusNode = getNode(db, focus);
-  const vq = positionQuery(state.view);
+  const focusNode = getPosition(db, focus);
   const outgoing = neighbours(db, focus).filter((x) => x.direction === "out");
 
   return (
@@ -249,7 +266,7 @@ export default function ExplorerPage() {
           <button
             type="button"
             disabled={nodes.length === 1}
-            onClick={() => setState({ nodes: [focus], view: state.view }, { push: true })}
+            onClick={() => setState({ positions: [focus], legacy: [], view: state.view }, { push: true })}
           >
             Only this position
           </button>
@@ -261,7 +278,7 @@ export default function ExplorerPage() {
       </div>
 
       <aside className={page.explorerSide}>
-        <ViewControls view={state.view} onChange={(view) => setState({ ...valid, view })} />
+        <ViewControls view={state.view} onChange={(view) => setState({ ...valid, legacy: [], view })} />
         <h1 className={page.explorerTitle} data-testid="explorer-focus">
           {step ? (
             <>
@@ -275,8 +292,10 @@ export default function ExplorerPage() {
           )}
         </h1>
         <p className={page.links}>
-          <Link to={`/position/${focus}${vq}`}>Position page</Link>
-          <Link to={`/composer/${formatComposerQuery({ kind: "position", node: focus }, state.view)}`}>Composer</Link>
+          <Link to={positionPath(focus, state.view)}>Position page</Link>
+          <Link to={`/composer/${formatComposerQuery({ kind: "position", position: focus }, state.view)}`}>
+            Composer
+          </Link>
           <Link
             to={`/${formatSearchQuery({ tags: focusNode.tags.map((tag) => ({ tag, include: true })), text: "", view: state.view, positionPage: 0, transitionPage: 0 })}`}
           >
@@ -287,9 +306,14 @@ export default function ExplorerPage() {
         <ul className={page.choices} data-testid="explorer-moves">
           {outgoing.map((x) => (
             <li key={`${x.step.transition}${x.step.reverse}`}>
-              <button type="button" className={page.choice} onClick={() => moveTo(x.node)} disabled={x.node === focus}>
+              <button
+                type="button"
+                className={page.choice}
+                onClick={() => moveTo(x.position)}
+                disabled={x.position === focus}
+              >
                 <span>{displayName(getTransition(db, x.step.transition))}</span>
-                <span className={page.choiceSub}>↳ {displayName(getNode(db, x.node))}</span>
+                <span className={page.choiceSub}>↳ {displayName(getPosition(db, x.position))}</span>
               </button>
             </li>
           ))}

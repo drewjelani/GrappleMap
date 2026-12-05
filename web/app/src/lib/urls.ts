@@ -1,20 +1,30 @@
 // URL formats of the app's pages. Pure functions (tested in test/urls.test.ts).
 //
-// The legacy pages put their state in a bare query string, which must keep working:
-//   search    index.html?tag1,-tag2          (include tag1, exclude tag2)
-//   composer  composer/index.html?12,-34     (transition 12, then 34 reversed) or ?p123 (start at p123)
-//   explorer  explorer/index.html?600,601    (explored positions)
-//   position  res/p123e.html                 (mkpospages page for p123 in view "e")
-// The app keeps that bare part first and adds its own key=value parameters after it:
-//   ?side_control,-top_kneeling&q=kimura&v=W&pp=2
+// Positions and transitions are addressed by their stable ids (p_xxxxxxxx, t_xxxxxxxx):
+//   position  position/p_kmxsd9z9?v=W
+//   composer  composer/?t_02djpsvg,-t_02fy2v7q   (a transition, then one reversed) or ?p_kmxsd9z9
+//   explorer  explorer/?p_kmxsd9z9,p_a33tp7j4    (explored positions, the first is the focus)
+//   search    ?tag1,-tag2                        (include tag1, exclude tag2)
+// The state is a bare query string first (the legacy pages' format), then the app's own key=value
+// parameters: ?side_control,-top_kneeling&q=kimura&v=W&pp=2
+//
+// Old index-based URLs keep working: the pages resolve them through the frozen alias table
+// (`legacy_index` in the export) and redirect (replace) to the id form:
+//   position/123, res/p123e.html, composer/index.html?12,-34, composer/?p123, explorer/?600,601
 
 import {
   DEFAULT_VIEW,
   formatSteps,
   formatTagQuery,
+  type GrappleMapDb,
+  isPositionId,
+  type LegacyStep,
+  type PositionId,
+  parseLegacySteps,
   parseSteps,
   parseTagQuery,
   parseViewCode,
+  resolveLegacySteps,
   type Step,
   type TagCondition,
   type View,
@@ -100,50 +110,81 @@ export function formatSearchQuery(s: SearchState): string {
 
 // ── composer ──────────────────────────────────────────────────────────────────────────────
 
-export type Drill = { kind: "steps"; steps: Step[] } | { kind: "position"; node: number };
+export type Drill = { kind: "steps"; steps: Step[] } | { kind: "position"; position: PositionId };
 
-/** Composer query: "?12,-34" (steps) or "?p123" (a start position); null if absent or malformed. */
-export function parseComposerQuery(search: string): { drill: Drill | null; view: View } {
+/** An index-based drill from an old URL ("?12,-34", "?p123"). */
+export type LegacyDrill = { kind: "steps"; steps: LegacyStep[] } | { kind: "position"; index: number };
+
+export interface ComposerQuery {
+  drill: Drill | null;
+  legacy: LegacyDrill | null;
+  view: View;
+}
+
+/** Composer query: "?t_…,-t_…" (steps) or "?p_…" (a start position); legacy forms in `legacy`. */
+export function parseComposerQuery(search: string): ComposerQuery {
   const { bare, params } = splitQuery(search);
   const view = readView(params);
+  const none = { drill: null, legacy: null, view };
+  if (bare === "") return none;
+  if (isPositionId(bare)) return { ...none, drill: { kind: "position", position: bare } };
   const m = /^p(\d+)$/.exec(bare);
-  if (m) return { drill: { kind: "position", node: Number(m[1]) }, view };
-  if (bare === "") return { drill: null, view };
+  if (m) return { ...none, legacy: { kind: "position", index: Number(m[1]) } };
+  const legacySteps = parseLegacySteps(bare);
+  if (legacySteps) return { ...none, legacy: { kind: "steps", steps: legacySteps } };
   try {
     const steps = parseSteps(bare);
-    return { drill: steps.length > 0 ? { kind: "steps", steps } : null, view };
+    return steps.length > 0 ? { ...none, drill: { kind: "steps", steps } } : none;
   } catch {
-    return { drill: null, view };
+    return none;
   }
+}
+
+/** A legacy drill in ids; null if it refers to an index the alias table doesn't know. */
+export function resolveLegacyDrill(db: GrappleMapDb, legacy: LegacyDrill): Drill | null {
+  if (legacy.kind === "position") {
+    const p = db.legacyPosition(legacy.index);
+    return p ? { kind: "position", position: p.id } : null;
+  }
+  const steps = resolveLegacySteps(db, legacy.steps);
+  return steps ? { kind: "steps", steps } : null;
 }
 
 export function formatComposerQuery(drill: Drill, view: View = DEFAULT_VIEW): string {
   const params = new URLSearchParams();
   writeView(params, view);
-  return joinQuery(drill.kind === "position" ? `p${drill.node}` : formatSteps(drill.steps), params);
+  return joinQuery(drill.kind === "position" ? drill.position : formatSteps(drill.steps), params);
 }
 
 // ── explorer ──────────────────────────────────────────────────────────────────────────────
 
 export interface ExplorerState {
   /** Explored positions; the first is the focus (shown in the player). */
-  nodes: number[];
+  positions: PositionId[];
   view: View;
 }
 
-export function parseExplorerQuery(search: string): ExplorerState {
+/** Explorer query: "?p_…,p_…"; old index lists ("?600,601") are returned in `legacy`. */
+export function parseExplorerQuery(search: string): ExplorerState & { legacy: number[] } {
   const { bare, params } = splitQuery(search);
-  const nodes = bare
-    .split(",")
-    .filter((x) => /^\d+$/.test(x))
-    .map(Number);
-  return { nodes: [...new Set(nodes)], view: readView(params) };
+  const parts = bare.split(",");
+  const positions = parts.filter(isPositionId);
+  const legacy = parts.filter((x) => /^\d+$/.test(x)).map(Number);
+  return { positions: [...new Set(positions)], legacy: [...new Set(legacy)], view: readView(params) };
+}
+
+/** Legacy explorer indices in ids (unknown ones dropped). */
+export function resolveLegacyPositions(db: GrappleMapDb, indices: readonly number[]): PositionId[] {
+  return indices.flatMap((i) => {
+    const p = db.legacyPosition(i);
+    return p ? [p.id] : [];
+  });
 }
 
 export function formatExplorerQuery(s: ExplorerState): string {
   const params = new URLSearchParams();
   writeView(params, s.view);
-  return joinQuery(s.nodes.join(","), params);
+  return joinQuery(s.positions.join(","), params);
 }
 
 // ── position pages ────────────────────────────────────────────────────────────────────────
@@ -154,12 +195,17 @@ export function positionQuery(view: View): string {
   return joinQuery("", params);
 }
 
-/** A legacy mkpospages file name ("p123e.html", "p7W.html") → node id and view; null if not one. */
-export function parseLegacyPositionFile(file: string): { node: number; view: View } | null {
+/** The position page of a position. */
+export function positionPath(id: PositionId, view: View = DEFAULT_VIEW): string {
+  return `/position/${id}${positionQuery(view)}`;
+}
+
+/** A legacy mkpospages file name ("p123e.html", "p7W.html") → legacy index and view; null if not one. */
+export function parseLegacyPositionFile(file: string): { index: number; view: View } | null {
   const m = /^p(\d+)([nesw])\.html$/i.exec(file);
   if (!m) return null;
   const view = parseViewCode(m[2] as string);
-  return view ? { node: Number(m[1]), view } : null;
+  return view ? { index: Number(m[1]), view } : null;
 }
 
 /** Clamp a 0-based page index to the number of pages for `count` items. */

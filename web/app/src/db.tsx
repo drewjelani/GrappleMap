@@ -10,7 +10,10 @@ export function useDb(): GrappleMapDb {
   return db;
 }
 
-/** Loads grapplemap.json (served next to the app) once and provides it. */
+/** Where the export lives, relative to the app (`npm run data` writes it there). */
+export const INDEX_URL = `${import.meta.env.BASE_URL}data/v2/index.json`;
+
+/** Loads the export's index (served next to the app) once and provides it; frames load lazily. */
 export function DbProvider({
   children,
   fallback,
@@ -22,7 +25,7 @@ export function DbProvider({
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const ac = new AbortController();
-    loadGrappleMap(`${import.meta.env.BASE_URL}grapplemap.json`, { signal: ac.signal }).then(setDb, (e: unknown) => {
+    loadGrappleMap(INDEX_URL, { signal: ac.signal }).then(setDb, (e: unknown) => {
       if (!ac.signal.aborted) setError(e instanceof Error ? e.message : String(e));
     });
     return () => ac.abort();

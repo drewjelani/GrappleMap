@@ -8,18 +8,24 @@ export interface Point {
   y: number;
 }
 
-export interface LayoutOptions {
+/** Node keys: position ids in the app, numbers in tests. */
+export type NodeKey = string | number;
+
+export interface LayoutOptions<K extends NodeKey = NodeKey> {
   /** Starting positions for some nodes (e.g. the previous layout). */
-  initial?: ReadonlyMap<number, Point>;
+  initial?: ReadonlyMap<K, Point>;
   /** Nodes pinned at their `initial` position (or the centre if they have none). */
-  fixed?: ReadonlySet<number>;
+  fixed?: ReadonlySet<K>;
   iterations?: number;
   /** Preferred edge length. */
   linkDistance?: number;
 }
 
-/** Deterministic pseudo-random in [0, 1) from an integer (a hash, not a sequence). */
-function hash01(n: number): number {
+/** Deterministic pseudo-random in [0, 1) from a key (a hash, not a sequence). */
+function hash01(key: NodeKey): number {
+  let n = 0;
+  if (typeof key === "number") n = key;
+  else for (let i = 0; i < key.length; i++) n = Math.imul(n ^ key.charCodeAt(i), 0x01000193);
   let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
   x ^= x >>> 13;
   x = Math.imul(x, 0xc2b2ae35);
@@ -27,11 +33,11 @@ function hash01(n: number): number {
   return (x >>> 0) / 4294967296;
 }
 
-export function forceLayout(
-  nodes: readonly number[],
-  edges: readonly { from: number; to: number }[],
-  options: LayoutOptions = {},
-): Map<number, Point> {
+export function forceLayout<K extends NodeKey>(
+  nodes: readonly K[],
+  edges: readonly { from: K; to: K }[],
+  options: LayoutOptions<K> = {},
+): Map<K, Point> {
   const { initial, fixed, iterations = 300, linkDistance = 120 } = options;
   const n = nodes.length;
   const index = new Map(nodes.map((id, i) => [id, i]));
@@ -124,7 +130,7 @@ export function forceLayout(
     }
   }
 
-  const out = new Map<number, Point>();
+  const out = new Map<K, Point>();
   nodes.forEach((id, i) => {
     out.set(id, { x: xs[i] as number, y: ys[i] as number });
   });

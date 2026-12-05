@@ -59,14 +59,17 @@ export interface ThumbnailProps {
 /**
  * A live-rendered picture of a position or an animated transition, drawn into the shared
  * <ThumbnailCanvas>. The box itself is transparent; give it a size with `className`.
+ * A transition shows its first pose (no frames needed) until it should animate; only then are
+ * its frames fetched.
  */
 export function Thumbnail({ db, target, view, animate = "auto", hovered = false, className }: ThumbnailProps) {
-  const frames = useGrappleMapFrames(db, target, view);
   const box = useRef<HTMLElement>(null);
   const visible = useInViewport(box, 0.6);
-  const animated = frames.length > 1;
-  const playing =
-    animated && (animate === true || (animate === "auto" && !reducedMotion && (canHover ? hovered : visible)));
+  const movable = target.kind === "transition" || target.kind === "steps";
+  const wantsToPlay =
+    movable && (animate === true || (animate === "auto" && !reducedMotion && (canHover ? hovered : visible)));
+  const frames = useGrappleMapFrames(db, target, view, { load: wantsToPlay });
+  const playing = wantsToPlay && frames.length > 1;
   return (
     <View ref={box} index={THUMB_VIEW_INDEX} className={`${styles.thumb} ${className ?? ""}`} data-thumb>
       <GrappleMapScene frames={frames} view={view} playing={playing} controls={false} />

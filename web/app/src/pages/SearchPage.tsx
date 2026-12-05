@@ -1,11 +1,10 @@
 import {
   displayName,
-  type GrappleMapDb,
-  getNode,
+  getPosition,
   getTransition,
   parseSubstrings,
   type SearchQuery,
-  searchNodes,
+  searchPositions,
   searchTransitions,
   type TagCondition,
   type TagRefinement,
@@ -17,12 +16,13 @@ import { Pager } from "../components/Pager.tsx";
 import { ThumbCard } from "../components/ThumbCard.tsx";
 import { ViewControls } from "../components/ViewControls.tsx";
 import { useDb } from "../db.tsx";
+import { positionTitle, transitionTitle } from "../lib/titles.ts";
 import {
   clampPage,
   formatComposerQuery,
   formatSearchQuery,
   parseSearchQuery,
-  positionQuery,
+  positionPath,
   type SearchState,
 } from "../lib/urls.ts";
 import { useDebouncedText } from "../lib/useDebouncedText.ts";
@@ -75,18 +75,11 @@ function AddTag({
       <option value="">{include ? "+ require tag…" : "− exclude tag…"}</option>
       {refinements.map((r) => (
         <option key={r.tag} value={r.tag}>
-          {r.tag} ({include ? r.nodesIn : r.nodesOut}p, {include ? r.transitionsIn : r.transitionsOut}t)
+          {r.tag} ({include ? r.positionsIn : r.positionsOut}p, {include ? r.transitionsIn : r.transitionsOut}t)
         </option>
       ))}
     </select>
   );
-}
-
-function title(db: GrappleMapDb, kind: "p" | "t", id: number): string {
-  const item = kind === "p" ? db.nodes[id] : db.transitions[id];
-  if (!item) return "";
-  const desc = item.description.join("\n").replace(/\\n/g, " ");
-  return kind === "p" ? `${desc}\n(p${id})` : `${desc}\n(t${id} @ line ${item.line_nr})`;
 }
 
 export default function SearchPage() {
@@ -103,7 +96,7 @@ export default function SearchPage() {
     [state.tags, searchText],
   );
   const results = useMemo(
-    () => ({ nodes: searchNodes(db, query), transitions: searchTransitions(db, query) }),
+    () => ({ positions: searchPositions(db, query), transitions: searchTransitions(db, query) }),
     [db, query],
   );
   const refinements = useMemo(() => tagRefinements(db, query, results), [db, query, results]);
@@ -124,11 +117,10 @@ export default function SearchPage() {
   const removeTag = (t: TagCondition) => update({ tags: state.tags.filter((x) => x !== t) });
   const addTag = (tag: string, include: boolean) => update({ tags: [...state.tags, { tag, include }] });
 
-  const pp = clampPage(state.positionPage, results.nodes.length, PAGE_SIZE);
+  const pp = clampPage(state.positionPage, results.positions.length, PAGE_SIZE);
   const tp = clampPage(state.transitionPage, results.transitions.length, PAGE_SIZE);
-  const pageNodes = results.nodes.slice(pp * PAGE_SIZE, (pp + 1) * PAGE_SIZE);
+  const pagePositions = results.positions.slice(pp * PAGE_SIZE, (pp + 1) * PAGE_SIZE);
   const pageTransitions = results.transitions.slice(tp * PAGE_SIZE, (tp + 1) * PAGE_SIZE);
-  const vq = positionQuery(state.view);
 
   return (
     <div className={page.search} data-ready="true">
@@ -161,25 +153,25 @@ export default function SearchPage() {
 
       <section aria-labelledby="positions-heading">
         <h2 id="positions-heading">
-          Positions (<span data-testid="position-count">{results.nodes.length}</span>)
+          Positions (<span data-testid="position-count">{results.positions.length}</span>)
         </h2>
         <Pager
           label="Positions"
           page={pp}
-          count={results.nodes.length}
+          count={results.positions.length}
           pageSize={PAGE_SIZE}
           onChange={(positionPage) => update({ positionPage })}
         />
         <ul className={styles.grid} data-testid="position-results">
-          {pageNodes.map((n) => (
+          {pagePositions.map((n) => (
             <ThumbCard
               key={n}
               db={db}
-              target={{ kind: "position", node: n }}
+              target={{ kind: "position", position: n }}
               view={state.view}
-              to={`/position/${n}${vq}`}
-              title={title(db, "p", n)}
-              caption={displayName(getNode(db, n))}
+              to={positionPath(n, state.view)}
+              title={positionTitle(getPosition(db, n))}
+              caption={displayName(getPosition(db, n))}
             />
           ))}
         </ul>
@@ -204,7 +196,7 @@ export default function SearchPage() {
               target={{ kind: "transition", transition: t }}
               view={state.view}
               to={`/composer/${formatComposerQuery({ kind: "steps", steps: [{ transition: t, reverse: false }] }, state.view)}`}
-              title={title(db, "t", t)}
+              title={transitionTitle(getTransition(db, t))}
               caption={displayName(getTransition(db, t))}
             />
           ))}

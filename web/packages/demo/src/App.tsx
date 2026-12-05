@@ -4,29 +4,39 @@ import {
   type GrappleMapDb,
   loadGrappleMap,
   mirrorViewX,
+  type Position,
   parseViewCode,
   rotateViewLeft,
   rotateViewRight,
+  type Transition,
   type View,
   viewCode,
 } from "@grapplemap/data";
 import { GrappleMapPlayer } from "@grapplemap/player";
 import { useEffect, useState } from "react";
 
-type Selection = { kind: "transition"; id: number } | { kind: "position"; id: number };
+/** `id` is a stable id, or a legacy index (old ?t=123 links), resolved once the data is loaded. */
+type Selection = { kind: "transition" | "position"; id: string };
 
-/** URL state: ?t=123 or ?p=45, plus &v=e (view code). */
+/** URL state: ?t=<transition id> or ?p=<position id> (or legacy indices), plus &v=e (view code). */
 function readUrl(): { sel: Selection; view: View } {
   const q = new URLSearchParams(window.location.search);
   const view = parseViewCode(q.get("v") ?? "") ?? DEFAULT_VIEW;
   const p = q.get("p");
-  if (p !== null) return { sel: { kind: "position", id: Number(p) || 0 }, view };
-  return { sel: { kind: "transition", id: Number(q.get("t") ?? 0) || 0 }, view };
+  if (p !== null) return { sel: { kind: "position", id: p }, view };
+  return { sel: { kind: "transition", id: q.get("t") ?? "0" }, view };
+}
+
+/** The selected item, resolving legacy indices; falls back to the first item. */
+function resolve(db: GrappleMapDb, sel: Selection): Position | Transition {
+  const legacy = /^\d+$/.test(sel.id) ? Number(sel.id) : -1;
+  if (sel.kind === "position") return db.position(sel.id) ?? db.legacyPosition(legacy) ?? (db.positions[0] as Position);
+  return db.transition(sel.id) ?? db.legacyTransition(legacy) ?? (db.transitions[0] as Transition);
 }
 
 function writeUrl(sel: Selection, view: View) {
   const q = new URLSearchParams();
-  q.set(sel.kind === "transition" ? "t" : "p", String(sel.id));
+  q.set(sel.kind === "transition" ? "t" : "p", sel.id);
   q.set("v", viewCode(view));
   window.history.replaceState(null, "", `?${q}`);
 }
@@ -39,17 +49,17 @@ export function App() {
   const [speed, setSpeed] = useState(1);
 
   useEffect(() => {
-    loadGrappleMap(new URL("grapplemap.json", document.baseURI)).then(setDb, (e: unknown) => setError(String(e)));
+    loadGrappleMap(new URL("data/v2/index.json", document.baseURI)).then(setDb, (e: unknown) => setError(String(e)));
   }, []);
 
-  useEffect(() => writeUrl(sel, view), [sel, view]);
+  const item = db ? resolve(db, sel) : null;
+  useEffect(() => writeUrl(item ? { kind: sel.kind, id: item.id } : sel, view), [item, sel, view]);
 
   if (error) return <p role="alert">Failed to load data: {error}</p>;
-  if (!db) return <p>Loading…</p>;
+  if (!db || !item) return <p>Loading…</p>;
 
-  const count = sel.kind === "transition" ? db.transitions.length : db.nodes.length;
-  const id = Math.min(Math.max(sel.id, 0), count - 1);
-  const item = sel.kind === "transition" ? db.transitions[id] : db.nodes[id];
+  const list: readonly (Position | Transition)[] = sel.kind === "transition" ? db.transitions : db.positions;
+  const random = () => (list[Math.floor(Math.random() * list.length)] as Position | Transition).id;
   const setSel = (s: Selection) => setState((x) => ({ ...x, sel: s }));
   const setView = (v: View) => setState((x) => ({ ...x, view: v }));
 
@@ -59,19 +69,19 @@ export function App() {
         <select
           aria-label="kind"
           value={sel.kind}
-          onChange={(e) => setSel({ kind: e.target.value === "position" ? "position" : "transition", id: 0 })}
+          onChange={(e) => setSel({ kind: e.target.value === "position" ? "position" : "transition", id: "0" })}
         >
           <option value="transition">Transition</option>
           <option value="position">Position</option>
         </select>
-        <select aria-label="item" value={id} onChange={(e) => setSel({ kind: sel.kind, id: Number(e.target.value) })}>
-          {(sel.kind === "transition" ? db.transitions : db.nodes).map((x) => (
+        <select aria-label="item" value={item.id} onChange={(e) => setSel({ kind: sel.kind, id: e.target.value })}>
+          {list.map((x) => (
             <option key={x.id} value={x.id}>
               {x.id}: {displayName(x)}
             </option>
           ))}
         </select>
-        <button type="button" onClick={() => setSel({ kind: sel.kind, id: Math.floor(Math.random() * count) })}>
+        <button type="button" onClick={() => setSel({ kind: sel.kind, id: random() })}>
           Random
         </button>
         <button type="button" title="rotate" onClick={() => setView(rotateViewLeft(view))}>
@@ -103,13 +113,13 @@ export function App() {
         )}
       </div>
       <div className="title">
-        {item ? displayName(item) : ""} <small>view {viewCode(view)}</small>
+        {displayName(item)} <small>view {viewCode(view)}</small>
       </div>
       <div className="stage">
         {sel.kind === "transition" ? (
-          <GrappleMapPlayer db={db} transition={id} view={view} playing={playing} speed={speed} />
+          <GrappleMapPlayer db={db} transition={item.id} view={view} playing={playing} speed={speed} />
         ) : (
-          <GrappleMapPlayer db={db} position={id} view={view} />
+          <GrappleMapPlayer db={db} position={item.id} view={view} />
         )}
       </div>
     </div>

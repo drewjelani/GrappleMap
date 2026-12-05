@@ -6,3 +6,5 @@ playwright-report/
 grapplemap.sqlite
 packages/demo/public/grapplemap.json
 app/public/grapplemap.json
+packages/demo/public/data/
+app/public/data/

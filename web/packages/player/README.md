@@ -10,12 +10,17 @@ Peer dependencies: `react` 19, `three`, `@react-three/fiber` 9, `@react-three/dr
 import { loadGrappleMap } from "@grapplemap/data";
 import { GrappleMapPlayer, GrappleMapPose } from "@grapplemap/player";
 
-<GrappleMapPlayer db={db} transition={217} style={{ height: 400 }} />
-<GrappleMapPlayer db={db} transition={217} reverse view={{ heading: 0, mirror: true }} speed={0.5} />
-<GrappleMapPlayer db={db} steps={parseSteps("217,-34")} loop={false} />
-<GrappleMapPlayer db={db} position={12} />
-<GrappleMapPose db={db} position={12} controls={false} />
+const db = await loadGrappleMap("https://bjj.drewjelani.com/grapplemap/data/v2/index.json");
+<GrappleMapPlayer db={db} transition="t_02djpsvg" style={{ height: 400 }} />
+<GrappleMapPlayer db={db} transition="t_02djpsvg" reverse view={{ heading: 0, mirror: true }} speed={0.5} />
+<GrappleMapPlayer db={db} steps={parseSteps("t_02djpsvg,-t_02fy2v7q")} loop={false} />
+<GrappleMapPlayer db={db} position="p_kmxsd9z9" />
+<GrappleMapPose db={db} position="p_kmxsd9z9" controls={false} />
 ```
+
+Ids are the stable ids of the v2 export (`doc/json-format.md`). The players fetch the frames
+they need on mount (`db.frames`, cached per transition) and show the first pose until they
+arrive.
 
 The canvas fills its parent (give the parent or `style`/`className` a height). Orbit, zoom and
 pan work with mouse and touch (drei `OrbitControls`). The look follows the legacy renderer: red
@@ -26,18 +31,20 @@ and easing (`PLAYBACK_TIMING`).
 ## API
 
 - `GrappleMapPlayer(props)` — own `<Canvas>`. Props: `db: GrappleMapDb`; exactly one of
-  `transition: number` (+ `reverse?: boolean`), `position: number`, or `steps: Step[]`;
+  `transition: TransitionId` (+ `reverse?: boolean`), `position: PositionId`, or `steps: Step[]`;
   `view?: View` (default `DEFAULT_VIEW`, "e"; `view.mirror` mirrors the scene);
   `playing?` (true), `speed?` (1), `loop?` (true), `controls?` (true),
   `follow?` (false; the camera glides after the players, for long `steps`), `className?`, `style?`.
 - `GrappleMapPose(props)` — static pose, `frameloop="demand"` (no render loop while idle).
-  Props: `db`; `position: number` or `pose: Pose`; `view?`, `controls?`, `className?`, `style?`.
+  Props: `db`; `position: PositionId` or `pose: Pose`; `view?`, `controls?`, `className?`, `style?`.
 - `GrappleMapScene(props)` — the scene without a canvas, for use inside your own `<Canvas>` or
   a drei `<View>`: `frames: readonly Pose[]`, `view?`, `playing?`, `speed?`, `loop?`,
   `controls?`, `follow?` (false), `grid?` (true), `background?: string | null` (white; null = none),
   `makeDefaultCamera?` (true), `children?`.
-- `useGrappleMapFrames(db, target, view): Pose[]` — memoized `playbackFrames` for
-  `{ kind: "position" | "transition" | "steps" | "pose", … }`, with `view.mirror` applied.
+- `useGrappleMapFrames(db, target, view, { load = true }): Pose[]` — memoized `playbackFrames`
+  for `{ kind: "position" | "transition" | "steps" | "pose", … }`, with `view.mirror` applied.
+  Loads the transitions' frames lazily; until they are there (or with `load: false`) it returns
+  one still (`playbackPreview`: the start position as the transition begins).
 - `FigureMesh` — the underlying three.js object (`new FigureMesh(pose)`, `.group`,
   `.update(pose)`, `.dispose()`), if you need the figures outside React.
 

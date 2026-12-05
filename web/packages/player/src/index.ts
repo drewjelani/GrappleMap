@@ -6,4 +6,4 @@ export {
   type GrappleMapPoseProps,
 } from "./GrappleMapPlayer.tsx";
 export { GrappleMapScene, type GrappleMapSceneProps } from "./GrappleMapScene.tsx";
-export { type FramesTarget, useGrappleMapFrames } from "./useGrappleMapFrames.ts";
+export { type FramesOptions, type FramesTarget, useGrappleMapFrames } from "./useGrappleMapFrames.ts";
