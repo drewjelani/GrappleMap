@@ -1,6 +1,6 @@
 // Parity of the TypeScript graph builder and the v2 export with grapplemap-tojson (v1, C++).
-// Needs grapplemap.json (GM_JSON or <repo>/out/grapplemap.json); skipped without it. Keep while
-// the C++ is in the repo.
+// Needs grapplemap.json (GM_JSON, or <repo>/out/editor-bundle/tojson/grapplemap.json: the editor
+// bundle, see doc/dev.md); skipped without it. CI always has it. Keep while the C++ is in the repo.
 
 import { describe, expect, it } from "vitest";
 import { ENDPOINT_TOLERANCE, maxJointDistanceSq, normalizeDescription, type Pose, reorient } from "../src/index.ts";

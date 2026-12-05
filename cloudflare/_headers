@@ -1,4 +1,9 @@
-# Copied to cloudflare/dist/_headers by scripts/cf-prepare.sh. The app's build assets have
-# content hashes in their names, so they can be cached forever.
+# Copied to cloudflare/dist/_headers by scripts/cf-prepare.sh. Both paths are content-addressed
+# (the app's build assets have content hashes in their names; export v2 frame files are named
+# <id>.<hash>.json), so they can be cached forever. Everything else (index.html, data/v2/index.json
+# and manifest.json, the editor) keeps Cloudflare's default revalidation.
 /grapplemap/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/grapplemap/data/v2/frames/*
   Cache-Control: public, max-age=31536000, immutable

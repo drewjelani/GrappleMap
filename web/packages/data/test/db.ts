@@ -1,7 +1,8 @@
 // Test inputs. The v2 database is built in memory from the repo's GrappleMap.txt and data/ids.json
 // by the export code (web/scripts/lib/), with every transition's frames preloaded.
 // grapplemap.json (v1, from the C++ grapplemap-tojson) is only needed for the parity tests:
-// GM_JSON points at it, default <repo>/out/grapplemap.json; without it those tests are skipped.
+// GM_JSON points at it, default <repo>/out/editor-bundle/tojson/grapplemap.json (the editor bundle,
+// see doc/dev.md); without it those tests are skipped.
 
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -22,7 +23,7 @@ const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 export const dbTextPath = `${repoRoot}GrappleMap.txt`;
 export const idsPath = `${repoRoot}data/ids.json`;
 export const legacyPath = `${repoRoot}data/legacy-index.json`;
-export const jsonPath = process.env.GM_JSON ?? `${repoRoot}out/grapplemap.json`;
+export const jsonPath = process.env.GM_JSON ?? `${repoRoot}out/editor-bundle/tojson/grapplemap.json`;
 export const haveJson = existsSync(jsonPath);
 
 export function dbText(): string {

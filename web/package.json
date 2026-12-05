@@ -1,7 +1,7 @@
 {
   "name": "grapplemap-web",
   "private": true,
-  "description": "GrappleMap web packages: @grapplemap/data, @grapplemap/player, the demo app and the export scripts",
+  "description": "GrappleMap web packages: @grapplemap/data, @grapplemap/player, the demo app, the app, the export scripts and the Cloudflare deploy (wrangler)",
   "type": "module",
   "workspaces": [
     "packages/data",
@@ -22,13 +22,17 @@
     "build:sqlite": "node scripts/build-sqlite.ts",
     "export": "node scripts/export.ts",
     "ids": "node scripts/ids.ts",
-    "ids:check": "node scripts/ids.ts --check"
+    "ids:check": "node scripts/ids.ts --check",
+    "cf:prepare": "../scripts/cf-prepare.sh",
+    "cf:dev": "wrangler dev --config ../cloudflare/wrangler.toml --port 8787",
+    "cf:deploy": "wrangler deploy --config ../cloudflare/wrangler.toml"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "typescript": "6.0.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
   }
 }

@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Default: `vite preview` of the built app (npm run build -w @grapplemap/app first), at /grapplemap/.
 // BASE_URL=http://localhost:8787/grapplemap/ runs the same tests against the combined Cloudflare
-// layout (wrangler dev, see scripts/cf-prepare.sh), which also enables the legacy/editor tests.
+// layout (wrangler dev, see scripts/cf-prepare.sh), which also enables e2e/site.spec.ts (editor,
+// redirects, caching headers).
 const external = process.env.BASE_URL;
 const swiftshader = { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] };
 

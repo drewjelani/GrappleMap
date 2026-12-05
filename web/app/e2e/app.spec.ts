@@ -2,7 +2,8 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { countPixels, decodePng } from "../../packages/demo/e2e/png.ts";
 
 // End-to-end tests of the app: every page loads, renders figures and keeps its URL format.
-// Runs against `vite preview` (default) or the combined Cloudflare layout (BASE_URL, wrangler dev).
+// Runs against `vite preview` (default) or the combined Cloudflare layout (BASE_URL, wrangler dev);
+// site.spec.ts has the tests that only make sense on the latter.
 
 /** The parts of the v2 index (data/v2/index.json) the tests use. */
 interface Entry {
@@ -373,65 +374,4 @@ test("perf: 40-thumbnail search page", async ({ page }, info) => {
   const summary = `${info.project.name}: first thumbnail ${Math.round(firstThumbMs)} ms after navigation start; ${fps.fps.toFixed(1)} fps while scrolling (worst frame ${Math.round(fps.worstFrameMs)} ms)`;
   console.log(summary);
   info.annotations.push({ type: "perf", description: summary });
-});
-
-// ── combined Cloudflare layout only (BASE_URL=…/grapplemap/ via wrangler dev) ───────────────
-
-test.describe("combined site", () => {
-  test.skip(!process.env.BASE_URL, "needs the combined Cloudflare layout (BASE_URL)");
-
-  // mkpospages media: served from R2 in production (worker.js), absent under wrangler dev.
-  const IGNORED = /\/res\//;
-
-  for (const path of ["legacy/", "legacy/composer/", "legacy/explorer/", "legacy/example-drills.html", "editor/"]) {
-    test(`${path} loads without errors`, async ({ page }) => {
-      const errors: string[] = [];
-      page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
-      page.on("console", (m) => {
-        if (m.type() === "error" && !IGNORED.test(m.location()?.url ?? "")) errors.push(`console.error: ${m.text()}`);
-      });
-      page.on("response", (r) => {
-        if (r.status() >= 400 && !IGNORED.test(r.url())) errors.push(`HTTP ${r.status()}: ${r.url()}`);
-      });
-      const response = await page.goto(path);
-      expect(response?.status()).toBe(200);
-      if (!path.endsWith(".html")) await expect(page.locator("canvas").first()).toBeAttached({ timeout: 60_000 });
-      await page.waitForLoadState("networkidle");
-      await page.waitForTimeout(2000);
-      expect(errors).toEqual([]);
-    });
-  }
-
-  test("legacy search page counts", async ({ page }) => {
-    await page.goto("legacy/");
-    await expect(page.locator("#pos_count_label")).toHaveText(String(json.positions.length), { timeout: 60_000 });
-    await expect(page.locator("#trans_count_label")).toHaveText(String(json.transitions.length));
-  });
-
-  test("legacy/editor/ redirects to the editor", async ({ page }) => {
-    await page.goto("legacy/editor/");
-    await expect(page).toHaveURL(/\/grapplemap\/editor\/$/);
-  });
-
-  test("missing assets are real 404s, app routes are not", async ({ request }) => {
-    expect((await request.get("legacy/nope.js")).status()).toBe(404);
-    expect((await request.get("assets/nope.js")).status()).toBe(404);
-    for (const p of [`position/${pid(3)}`, "position/3", "composer/?12", "explorer/?600", "index.html?side_control"]) {
-      const r = await request.get(p);
-      expect(r.status(), p).toBe(200);
-      expect(await r.text(), p).toContain('<div id="root">');
-    }
-    expect((await request.get("data/v2/index.json")).headers()["content-type"]).toContain("json");
-  });
-
-  test("old position-page links redirect to the app (worker.js)", async ({ request, page }) => {
-    const r = await request.get("res/p3W.html", { maxRedirects: 0 });
-    expect(r.status()).toBe(301);
-    expect(new URL(r.headers().location ?? "").pathname + new URL(r.headers().location ?? "").search).toBe(
-      "/grapplemap/position/3?v=W",
-    );
-    await page.goto("res/p3e.html");
-    await ready(page);
-    await expect(page).toHaveURL(new RegExp(`/grapplemap/position/${pid(3)}$`));
-  });
 });
