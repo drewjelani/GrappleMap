@@ -1,5 +1,13 @@
 # GrappleMap
 
+> **This fork** ([drewjelani/GrappleMap](https://github.com/drewjelani/GrappleMap)) keeps the
+> project building with current toolchains (emscripten 3.x, Boost >= 1.68) and publishes it at
+> https://bjj.drewjelani.com/grapplemap/. Changes from upstream: the VR and native GLFW
+> front-ends are removed, third-party JS is vendored (`vendor/`), there is a JSON export
+> ([doc/json-format.md](doc/json-format.md)), a `Dockerfile`, a round-trip test (`tests/`), and
+> CI that deploys to Cloudflare and publishes `ghcr.io/drewjelani/grapplemap{,-pospages}`.
+> Build instructions: [doc/dev.md](doc/dev.md). Upstream (Eelis/GrappleMap) is inactive.
+
 ## Introduction
 
 The GrappleMap is:

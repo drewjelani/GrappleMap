@@ -1,0 +1,20 @@
+# GrappleMap on Cloudflare: an assets-only Worker (no script) serving the static site at
+# https://bjj.drewjelani.com/grapplemap/. The rest of bjj.drewjelani.com is not routed here.
+#
+# The site is served under the /grapplemap/ base path, so the assets directory holds it at
+# dist/grapplemap/ (scripts/cf-prepare.sh builds that layout from the Docker `site` output).
+# The legacy pages only use relative URLs, so they work unchanged under the sub-path.
+name = "grapplemap"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [
+  { pattern = "bjj.drewjelani.com/grapplemap*", zone_name = "drewjelani.com" },
+]
+
+[assets]
+directory = "./dist"
+# /grapplemap -> /grapplemap/ (307), /grapplemap/editor -> /grapplemap/editor/, etc.
+html_handling = "auto-trailing-slash"
+# Anything else under /grapplemap* (e.g. the search thumbnails res/*.png|mp4, which are not
+# hosted on Cloudflare) is a plain 404.
+not_found_handling = "none"

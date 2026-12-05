@@ -1,0 +1,15 @@
+{
+  "name": "grapplemap",
+  "private": true,
+  "description": "Tooling for the GrappleMap site: Cloudflare deploy (wrangler) and the Playwright smoke test",
+  "scripts": {
+    "cf:prepare": "scripts/cf-prepare.sh out",
+    "cf:dev": "wrangler dev --config cloudflare/wrangler.toml --port 8787",
+    "cf:deploy": "wrangler deploy --config cloudflare/wrangler.toml",
+    "smoke": "playwright test --config tests/smoke/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "wrangler": "4.171.0"
+  }
+}

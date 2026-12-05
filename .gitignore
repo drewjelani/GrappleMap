@@ -14,3 +14,12 @@ vidframes
 DejaVuSans.ttf
 win32package
 GrappleMap.txt.index
+GrappleMap.txt.index
+src/libgrapplemap.wasm
+out/
+cloudflare/dist/
+cloudflare/.wrangler/
+.wrangler/
+node_modules/
+test-results/
+playwright-report/
