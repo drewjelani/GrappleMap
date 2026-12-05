@@ -77,7 +77,7 @@ void ImageMaker::png(
 		view,
 		{}, // no viables
 		graph, pos, camera,
-		none, // no highlighted joint
+		nullopt, // no highlighted joint
 		{}, // default colors
 		0, 0, width*2, height*2,
 		{},
@@ -263,7 +263,7 @@ void ImageMaker::png(
 			view,
 			{}, // no viables
 			graph, p->first, p->second,
-			none, // no highlighted joint
+			nullopt, // no highlighted joint
 			{}, // default colors
 			0, 0, width*2, height*2,
 			{},
@@ -312,7 +312,7 @@ void ImageMaker::png(
 	camera.rotateHorizontal(angle);
 	camera.rotateVertical((ymax - 0.6)/2);
 
-	png(pos, camera, width, height, path, bg_color, {{0, 0, 1, 1, none, 45}});
+	png(pos, camera, width, height, path, bg_color, {{0, 0, 1, 1, nullopt, 45}});
 }
 
 void ImageMaker::store(
@@ -385,7 +385,7 @@ string ImageMaker::rotation_gif(
 		to_string(width) + 'x' + to_string(height) +
 		'c' + to_string(bg_color) + ".mp4";
 
-	make_mp4(mp4_filename, linkname, 8, width, height, color(bg_color), {0, 0, 1, 1, none, 45},
+	make_mp4(mp4_filename, linkname, 8, width, height, color(bg_color), {0, 0, 1, 1, nullopt, 45},
 		[&]
 		{
 			double const ymax = std::max(.8, std::max(p[player0][Head].y, p[player1][Head].y));
@@ -429,7 +429,7 @@ string ImageMaker::gif(
 	string const linkname = base_linkname + attrs + ".mp4";
 
 	if (view.heading)
-		make_mp4(filename, linkname, 3, width, height, color(bg_color), {0, 0, 1, 1, none, 45},
+		make_mp4(filename, linkname, 3, width, height, color(bg_color), {0, 0, 1, 1, nullopt, 45},
 			[&]
 			{
 				vector<double> ymaxes;
@@ -483,7 +483,7 @@ string ImageMaker::gifs(
 			linkname = ext_linkbase + suffix;
 
 		if (view.heading)
-			make_mp4(filename, linkname, 3, width, height, color(bg_color), {0, 0, 1, 1, none, 45},
+			make_mp4(filename, linkname, 3, width, height, color(bg_color), {0, 0, 1, 1, nullopt, 45},
 				[&]
 				{
 					vector<double> ymaxes;

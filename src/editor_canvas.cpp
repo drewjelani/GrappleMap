@@ -41,13 +41,13 @@ namespace GrappleMap
 					best = Best{{Location{*candidate, howfar}, candidate.reorientation}, score};
 			}
 
-			if (!best) return boost::none;
+			if (!best) return std::nullopt;
 			return best->loc;
 		}
 
 		View const
 			external_view
-				{0, 0, 1, 1, none, 60},
+				{0, 0, 1, 1, nullopt, 60},
 			player0_view
 				{0, 0, 1, 1, player0, 120},
 			player1_view
@@ -89,7 +89,7 @@ namespace GrappleMap
 			}
 			else if (action == GLFW_RELEASE)
 			{
-				w.chosen_joint = none;
+				w.chosen_joint = nullopt;
 
 				if (snapToPos(w.editor))
 					gui_highlight_segment(highlightable_loc(*w.editor.getLocation()));
@@ -437,7 +437,7 @@ namespace GrappleMap
 		{
 			EditorCanvas & w = *reinterpret_cast<EditorCanvas *>(glfwGetWindowUserPointer(window));
 
-			if (!entered) w.cursor = boost::none;
+			if (!entered) w.cursor = std::nullopt;
 		}
 
 		size_t do_render(EditorCanvas const & w, vector<BasicVertex> & out)
@@ -722,7 +722,7 @@ namespace GrappleMap
 			for (auto && c : app.candidates.values)
 				for (auto && x : c) x.clear();
 
-			app.chosen_joint = none;
+			app.chosen_joint = nullopt;
 			update_selection_gui(app);
 		});
 

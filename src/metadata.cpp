@@ -75,7 +75,7 @@ namespace GrappleMap
 					return Step{sn, true};
 			}
 
-		return none;
+		return nullopt;
 	}
 
 	optional<NodeNum> node_by_desc(Graph const & g, string const & desc)
@@ -90,7 +90,7 @@ namespace GrappleMap
 				return n;
 		}
 
-		return none;
+		return nullopt;
 	}
 
 	namespace
@@ -120,6 +120,6 @@ namespace GrappleMap
 
 		if (auto n = node_by_desc(g, s)) return NamedEntity{*n};
 
-		return none;
+		return nullopt;
 	}
 }

@@ -123,12 +123,12 @@ template <typename T>
 optional<Reoriented<T>> next(Reoriented<T> const & s, Graph const & g)
 {
 	if (auto x = next(*s, g)) return *x * s.reorientation;
-	return boost::none;
+	return std::nullopt;
 }
 
 inline optional<PositionInSequence> next(PositionInSequence const pis, Graph const & g)
 {
-	if (pis.position == last_pos(g[pis.sequence])) return none;
+	if (pis.position == last_pos(g[pis.sequence])) return nullopt;
 	return pis.sequence * next(pis.position);
 }
 
@@ -321,20 +321,20 @@ inline optional<NodeNum> node_at(Graph const & g, PositionInSequence const pis)
 {
 	if (pis == first_pos_in(pis.sequence)) return *g[pis.sequence].from;
 	if (pis == last_pos_in(pis.sequence, g)) return *g[pis.sequence].to;
-	return boost::none;
+	return std::nullopt;
 }
 
 inline optional<Reoriented<NodeNum>> node_at(Graph const & g, Reoriented<PositionInSequence> const pis)
 {
 	if (*pis == first_pos_in(pis->sequence)) return from(sequence(pis), g);
 	if (*pis == last_pos_in(pis->sequence, g)) return to(sequence(pis), g);
-	return boost::none;
+	return std::nullopt;
 }
 
 inline optional<Reoriented<NodeNum>> node(Graph const & g, Reoriented<Location> l)
 {
 	if (auto p = position(l)) return node_at(g, *p);
-	return boost::none;
+	return std::nullopt;
 }
 
 set<NodeNum> nodes_around(Graph const &, set<NodeNum> const &, unsigned depth = 1, bool no_tap = false);

@@ -46,7 +46,7 @@ optional<Config> config_from_args(int const argc, char const * const * const arg
 	po::store(po::parse_command_line(argc, argv, desc), vm);
 	po::notify(vm);
 
-	if (vm.count("help")) { cout << desc << '\n'; return none; }
+	if (vm.count("help")) { cout << desc << '\n'; return nullopt; }
 
 	string const dims = vm["dimensions"].as<string>();
 	auto x = dims.find('x');
@@ -59,7 +59,7 @@ optional<Config> config_from_args(int const argc, char const * const * const arg
 		, vm["frames-per-pos"].as<unsigned>()
 		, vm["length"].as<unsigned>()
 		, vm["start"].as<string>()
-		, vm.count("demo") ? optional<string>(vm["demo"].as<string>()) : boost::none
+		, vm.count("demo") ? optional<string>(vm["demo"].as<string>()) : std::nullopt
 		, dimensions
 		, optionalopt<uint32_t>(vm, "seed")
 		};
@@ -131,7 +131,7 @@ int main(int const argc, char const * const * const argv)
 
 				mkImg.png(pos, camera, width, height, fn.str(),
 					white, // background
-//					{{0, 0, 1, 1, none, 50}}, // view
+//					{{0, 0, 1, 1, nullopt, 50}}, // view
 					third_person_windows_in_corner(.3,.3,.01,.01 * (double(width)/height)),
 					20, // grid size
 					4 // grid line width

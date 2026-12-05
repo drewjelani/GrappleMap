@@ -52,7 +52,7 @@ namespace
 		}
 
 		lastv = startv;
-		lastxy = boost::none;
+		lastxy = std::nullopt;
 		lastd = depth;
 
 		for (; via.begin != PosNum{0}; --via.begin)

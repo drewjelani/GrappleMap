@@ -8,7 +8,7 @@ namespace GrappleMap
 {
 	using NamedEntity = boost::variant<NodeNum, Step>;
 
-	optional<Step> step_by_desc(Graph const &, string const & desc, optional<NodeNum> from = none);
+	optional<Step> step_by_desc(Graph const &, string const & desc, optional<NodeNum> from = nullopt);
 	optional<NodeNum> node_by_desc(Graph const &, string const & desc);
 	optional<NamedEntity> named_entity(Graph const & g, string const & desc);
 

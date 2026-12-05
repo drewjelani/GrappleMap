@@ -173,7 +173,7 @@ optional<PosNum> Graph::erase(PositionInSequence pis)
 	if (edge.positions.size() == 2)
 	{
 		std::cerr << "Erase action ignored because last two frames in sequence cannot be erased." << std::endl;
-		return none;
+		return nullopt;
 	}
 
 	if ((pis.position.index == 0
@@ -182,7 +182,7 @@ optional<PosNum> Graph::erase(PositionInSequence pis)
 			&& is_reoriented(*std::next(edge.positions.rbegin()), edge.positions.front())))
 	{
 		std::cerr << "Erase action ignored because erasing frame would create transition from position to itself." << std::endl;
-		return none;
+		return nullopt;
 	}
 
 	data[pis.sequence][&Edge::positions].erase(pis.position.index);
@@ -216,7 +216,7 @@ optional<Reoriented<NodeNum>> Graph::is_reoriented_node(Position const & p) cons
 		if (auto r = is_reoriented(data->nodes[n.index].position, p))
 			return n * *r;
 
-	return none;
+	return nullopt;
 }
 
 Reoriented<NodeNum> Graph::add_new(Position const & p)

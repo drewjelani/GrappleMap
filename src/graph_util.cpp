@@ -5,7 +5,7 @@ namespace GrappleMap {
 SeqNum insert(Graph & g, Sequence const & sequence)
 {
 	SeqNum const num{g.num_sequences()};
-	g.set(none, sequence);
+	g.set(nullopt, sequence);
 	return num;
 }
 
@@ -14,7 +14,7 @@ optional<SeqNum> erase_sequence(Graph & g, SeqNum const sn)
 	if (g.num_sequences() == 1)
 	{
 		std::cerr << "Cannot erase last sequence." << std::endl;
-		return none;
+		return nullopt;
 	}
 
 	auto const & seq = g[sn];
@@ -24,7 +24,7 @@ optional<SeqNum> erase_sequence(Graph & g, SeqNum const sn)
 		" (\"" << seq.description.front() << "\")"
 		" and the " << seq.positions.size() << " positions in it." << std::endl;
 
-	g.set(sn, none);
+	g.set(sn, nullopt);
 
 	return SeqNum{sn.index == 0 ? 0 : sn.index - 1};
 }
@@ -34,7 +34,7 @@ optional<SeqNum> split_at(Graph & g, PositionInSequence const pis)
 	if (node(g, pis))
 	{
 		std::cerr << "Split action ignored because not at intermediate position." << std::endl;
-		return boost::none;
+		return std::nullopt;
 	}
 
 	Sequence a = g[pis.sequence], b = a;
@@ -48,11 +48,11 @@ optional<SeqNum> split_at(Graph & g, PositionInSequence const pis)
 		|| is_reoriented(b.positions.front(), b.positions.back()))
 	{
 		std::cerr << "Split action ignored because would have created transition from position to itself." << std::endl;
-		return boost::none;
+		return std::nullopt;
 	}
 
 	g.set(pis.sequence, a);
-	g.set(none, b);
+	g.set(nullopt, b);
 
 	return SeqNum{g.num_sequences() - 1u};
 }

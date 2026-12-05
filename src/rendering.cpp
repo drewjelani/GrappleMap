@@ -389,7 +389,7 @@ void renderWindow(
 		if (highlight_joint)
 			drawSelection(
 				graph, selection, *highlight_joint,
-				boost::none, &camera, style);
+				std::nullopt, &camera, style);
 
 		drawViables(graph, viables, selection, {}, style);
 

@@ -369,13 +369,13 @@ optional<Reoriented<Location>> advance_along(
 				}
 			}
 
-			if (++i == path.end()) return boost::none;
+			if (++i == path.end()) return std::nullopt;
 
 			return to_loc(first_segment(*i, graph));
 		}
 	}
 
-	return boost::none;
+	return std::nullopt;
 }
 
 optional<Reoriented<Location>> retreat_along(
@@ -418,13 +418,13 @@ optional<Reoriented<Location>> retreat_along(
 				}
 			}
 
-			if (++i == path.rend()) return boost::none;
+			if (++i == path.rend()) return std::nullopt;
 
 			return from_loc(last_segment(*i, graph));
 		}
 	}
 
-	return boost::none;
+	return std::nullopt;
 }
 
 }

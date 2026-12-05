@@ -38,7 +38,7 @@ namespace GrappleMap
 	template <Indexed i, typename T>
 	optional<Index<i, T>> prev(Index<i, T> x)
 	{
-		if (x.index == 0) return boost::none;
+		if (x.index == 0) return std::nullopt;
 		return Index<i, T>{T(x.index - 1)};
 	}
 

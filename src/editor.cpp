@@ -58,7 +58,7 @@ namespace GrappleMap
 				t += s_dur;
 			}
 
-			return boost::none;
+			return std::nullopt;
 		}
 	}
 
@@ -440,7 +440,7 @@ namespace GrappleMap
 	optional<Reoriented<Location>> Editor::playingBack() const
 	{
 		if (playback) return playback->location();
-		return boost::none;
+		return std::nullopt;
 	}
 
 	void Editor::setLocation(Reoriented<Location> const l)
@@ -488,12 +488,12 @@ namespace GrappleMap
 			if (n == *g[**s].from)
 			{
 				e.setLocation(from_loc(first_segment(s, g)));
-				return boost::none;
+				return std::nullopt;
 			}
 			else if (n == *g[**s].to)
 			{
 				e.setLocation(to_loc(last_segment(s, g)));
-				return boost::none;
+				return std::nullopt;
 			}
 
 		if (optional<Reoriented<NodeNum>> cur = node(e.getGraph(), e.getLocation()))
@@ -512,7 +512,7 @@ namespace GrappleMap
 		clear_selection(e);
 		auto const & t = g[n].out.empty() ? g[n].in : g[n].out;
 		e.setLocation({start_loc(t.front(), g), PositionReorientation{}});
-		return boost::none;
+		return std::nullopt;
 	}
 
 	void go_to(SegmentInSequence const sis, Editor & editor)

@@ -36,8 +36,8 @@ bool top_is_on_bottoms_left_side(Position const &);
 inline V3 mirror(V3 v) { return V3{-v.x, v.y, v.z}; }
 Position mirror(Position);
 
-Player spring(Player const &, optional<Joint> fixed_joint = none);
-void spring(Position &, optional<PlayerJoint> = none);
+Player spring(Player const &, optional<Joint> fixed_joint = nullopt);
+void spring(Position &, optional<PlayerJoint> = nullopt);
 
 inline Position between(Position const & a, Position const & b, double s = 0.5 /* [0,1] */)
 {

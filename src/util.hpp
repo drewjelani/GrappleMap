@@ -7,7 +7,7 @@
 #include <map>
 #include <set>
 #include <unordered_set>
-#include <boost/optional.hpp>
+#include <optional>
 #include <boost/program_options.hpp>
 #include <boost/range.hpp>
 #include <boost/algorithm/string/replace.hpp>
@@ -40,8 +40,8 @@ namespace GrappleMap
 	using std::swap;
 	using std::exception;
 	using std::unique_ptr;
-	using boost::optional;
-	using boost::none;
+	using std::optional;
+	using std::nullopt;
 	using boost::adaptors::filtered;
 	using boost::adaptors::transformed;
 

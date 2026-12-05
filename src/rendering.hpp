@@ -83,7 +83,7 @@ namespace GrappleMap
 	inline vector<View> third_person_windows_in_corner(double w, double h, double hborder, double vborder)
 	{
 		return
-			{ {0, 0, 1, 1, none, 50}
+			{ {0, 0, 1, 1, nullopt, 50}
 			, {1-w-hborder, vborder, w, h, player0, 80}
 			, {hborder, vborder, w, h, player1, 80}
 			};

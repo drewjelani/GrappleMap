@@ -38,7 +38,7 @@ namespace GrappleMap
 		po::store(po::parse_command_line(argc, argv, desc), vm);
 		po::notify(vm);
 
-		if (vm.count("help")) { cout << desc << '\n'; return none; }
+		if (vm.count("help")) { cout << desc << '\n'; return nullopt; }
 
 		optional<pair<unsigned, unsigned>> dimensions;
 		if (vm.count("dimensions"))

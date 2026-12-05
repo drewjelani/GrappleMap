@@ -207,7 +207,7 @@ namespace
 		Reorientation const r{b0h - xyz(yrot(angleOff) * V4(a0h, 1)), angleOff};
 
 		if (basicallySame(apply(r, a), b)) return r;
-		else return none;
+		else return nullopt;
 	}
 
 	optional<PositionReorientation> is_reoriented_without_swap(Position const & a, Position const & b)
@@ -226,7 +226,7 @@ namespace
 			return u;
 		}
 
-		return none;
+		return nullopt;
 	}
 }
 
@@ -236,7 +236,7 @@ optional<PositionReorientation> is_reoriented(Position const & a, Position b)
 		{ return distanceSquared(p[player0][Head], p[player1][Head]); };
 
 	if (std::abs(head2head(a) - head2head(b)) > 0.05)
-		return boost::none;
+		return std::nullopt;
 			// valid because the head-to-head distance is not
 			// affected by position reorientations at all
 
@@ -308,7 +308,7 @@ optional<PlayerJoint> closest_joint(Position const & p, V3 const v, double const
 {
 	auto const j = closest_joint(p, v);
 	if (j.second < max_dist * max_dist) return j.first;
-	return boost::none;
+	return std::nullopt;
 }
 
 void apply_limits(Position & p)

@@ -112,13 +112,13 @@ inline SegmentInSequence operator*(SeqNum s, SegmentNum n) { return {s, n}; }
 inline optional<PositionInSequence> prev(PositionInSequence const pis)
 {
 	if (auto pp = prev(pis.position)) return pis.sequence * *pp;
-	return boost::none;
+	return std::nullopt;
 }
 
 inline optional<SegmentInSequence> prev(SegmentInSequence const s)
 {
 	if (auto ps = prev(s.segment)) return s.sequence * *ps;
-	else return boost::none;
+	else return std::nullopt;
 }
 
 inline PosNum from(SegmentNum const s) { return {s.index}; }
@@ -134,7 +134,7 @@ inline optional<PositionInSequence> position(Location const & l)
 {
 	if (l.howFar == 0) return from(l.segment);
 	if (l.howFar == 1) return to(l.segment);
-	return boost::none;
+	return std::nullopt;
 }
 
 inline SegmentInSequence next(SegmentInSequence const s) { return s.sequence * next(s.segment); }

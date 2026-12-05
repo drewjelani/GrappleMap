@@ -120,14 +120,14 @@ namespace GrappleMap
 	inline optional<Reoriented<PositionInSequence>> position(Reoriented<Location> const & l)
 	{
 		if (auto x = position(*l)) return *x * l.reorientation;
-		return boost::none;
+		return std::nullopt;
 	}
 
 	template <typename T>
 	optional<Reoriented<T>> prev(Reoriented<T> const & s)
 	{
 		if (auto x = prev(*s)) return *x * s.reorientation;
-		return boost::none;
+		return std::nullopt;
 	}
 }
 

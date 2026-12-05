@@ -111,7 +111,7 @@ namespace
 				"In subsequent runs, pictures are only (re)created "
 				"for new or changed transitions.\n";
 
-			return none;
+			return nullopt;
 		}
 
 		return Config

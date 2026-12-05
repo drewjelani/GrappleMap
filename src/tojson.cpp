@@ -54,7 +54,7 @@ namespace
 		po::store(po::parse_command_line(argc, argv, desc), vm);
 		po::notify(vm);
 
-		if (vm.count("help")) { std::cout << desc << '\n'; return none; }
+		if (vm.count("help")) { std::cout << desc << '\n'; return nullopt; }
 
 		return Config{vm["db"].as<string>(), vm["output"].as<string>(), vm.count("pretty") != 0};
 	}
