@@ -2,6 +2,8 @@ name: ci
 
 # Every push and PR: build all Docker targets, run the round-trip test, and smoke-test the site
 # both the way Cloudflare serves it (wrangler dev, under /grapplemap/) and as the Caddy image.
+# The Dockerfile builds with CMake: the `native` preset (stage `native`: tools + index, which
+# `test` and `pospages` use), then the `emscripten` preset (stage `builder`: the web library).
 # Pushes to master additionally publish the images to GHCR and deploy to Cloudflare.
 
 on:
@@ -32,6 +34,8 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
+      # `test` only needs the native stage, so the site build exports the emscripten stage's
+      # cache under its own scope; every later step reads both.
       - name: Round-trip test (docker target `test`)
         uses: docker/build-push-action@v6
         with:
@@ -49,7 +53,10 @@ jobs:
           build-args: |
             JOBS=4
             GM_REVISION=${{ github.sha }}
-          cache-from: type=gha
+          cache-from: |
+            type=gha
+            type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
           outputs: type=local,dest=out
 
       - name: Build web image (docker target `web`)
@@ -60,7 +67,9 @@ jobs:
           build-args: |
             JOBS=4
             GM_REVISION=${{ github.sha }}
-          cache-from: type=gha
+          cache-from: |
+            type=gha
+            type=gha,scope=web
           load: true
           tags: grapplemap-web:ci
 
@@ -70,7 +79,9 @@ jobs:
           context: .
           target: pospages
           build-args: JOBS=4
-          cache-from: type=gha
+          cache-from: |
+            type=gha
+            type=gha,scope=web
           load: true
           tags: grapplemap-pospages:ci
 
@@ -135,7 +146,9 @@ jobs:
           build-args: |
             JOBS=4
             GM_REVISION=${{ github.sha }}
-          cache-from: type=gha
+          cache-from: |
+            type=gha
+            type=gha,scope=web
           push: true
           tags: |
             ${{ env.IMAGE_WEB }}:latest
@@ -152,7 +165,9 @@ jobs:
           context: .
           target: pospages
           build-args: JOBS=4
-          cache-from: type=gha
+          cache-from: |
+            type=gha
+            type=gha,scope=web
           push: true
           tags: |
             ${{ env.IMAGE_POSPAGES }}:latest
