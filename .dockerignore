@@ -1,0 +1,15 @@
+.git
+.github
+**/*.o
+**/.sconsign.dblite
+src/grapplemap-*
+src/libgrapplemap.*
+GrappleMap.txt.index
+GrappleMap
+out
+node_modules
+web
+cloudflare
+blender
+proofs
+drills

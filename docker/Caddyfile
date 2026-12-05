@@ -1,0 +1,21 @@
+# GrappleMap — static site. Plain HTTP on :80 (LAN; put CF tunnel/Access in front if
+# it is ever exposed publicly — Caddy then still speaks plain HTTP to cloudflared).
+:80 {
+	encode gzip zstd
+
+	# mkpospages output (volume) — position pages, pictures/videos, tag lists.
+	@pages path /res/* /position/* /graphs/* /lists.html /todo.html
+	handle @pages {
+		root * /srv/pages
+		file_server
+	}
+
+	handle {
+		root * /srv/site
+		file_server
+	}
+
+	# The 2.7MB DB + wasm are immutable per build; HTML is not.
+	@static path *.wasm *.data *.js *.css
+	header @static Cache-Control "public, max-age=3600"
+}
