@@ -36,8 +36,8 @@ inline std::size_t hash_value(V3 const v) // todo: put elsewhere
 	#define int_p_NULL (int*)NULL // https://github.com/ignf/gilviewer/issues/8
 #endif
 
-#include <boost/gil/extension/io/png_io.hpp>
-#include <boost/gil/gil_all.hpp>
+#include <boost/gil/extension/io/png.hpp>
+#include <boost/gil.hpp>
 
 namespace
 {

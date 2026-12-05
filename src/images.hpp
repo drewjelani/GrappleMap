@@ -12,7 +12,7 @@
 #include <queue>
 #include <thread>
 #include <mutex>
-#include <boost/gil/gil_all.hpp>
+#include <boost/gil.hpp>
 
 template<typename Data>
 class concurrent_queue

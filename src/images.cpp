@@ -23,8 +23,8 @@ namespace GrappleMap
 	#define int_p_NULL (int*)NULL // https://github.com/ignf/gilviewer/issues/8
 #endif
 
-#include <boost/gil/extension/io/png_io.hpp>
-#include <boost/gil/gil_all.hpp>
+#include <boost/gil/extension/io/png.hpp>
+#include <boost/gil.hpp>
 #include <boost/filesystem.hpp>
 
 namespace GrappleMap {
@@ -108,8 +108,8 @@ void ImageMaker::png(
 
 	try
 	{
-		boost::gil::png_write_view(path,
-			boost::gil::flipped_up_down_view(boost::gil::interleaved_view(width, height, buf2.data(), width*3)));
+		boost::gil::write_view(path,
+			boost::gil::flipped_up_down_view(boost::gil::interleaved_view(width, height, buf2.data(), width*3)), boost::gil::png_tag());
 	}
 	catch (std::ios_base::failure const &)
 	{
@@ -219,8 +219,8 @@ void process(VideoGenerationJob const & job, size_t const threadid)
 			buf2[y*job.width+x][2] = (a[2] + b[2] + c[2] + d[2]) / 4;
 		}
 
-		boost::gil::png_write_view(tmpfile,
-			boost::gil::flipped_up_down_view(boost::gil::interleaved_view(job.width, job.height, buf2.data(), job.width*3)));
+		boost::gil::write_view(tmpfile,
+			boost::gil::flipped_up_down_view(boost::gil::interleaved_view(job.width, job.height, buf2.data(), job.width*3)), boost::gil::png_tag());
 	}
 
 	string command = "ffmpeg -threads 1 -y -loglevel panic -i '/tmp/t" + to_string(threadid) + "frame%03d.png' -frames:v "
@@ -295,8 +295,8 @@ void ImageMaker::png(
 	}
 		// todo: clean up
 
-	boost::gil::png_write_view(path,
-		boost::gil::flipped_up_down_view(boost::gil::interleaved_view(width, height, buf2.data(), width*3)));
+	boost::gil::write_view(path,
+		boost::gil::flipped_up_down_view(boost::gil::interleaved_view(width, height, buf2.data(), width*3)), boost::gil::png_tag());
 }
 
 void ImageMaker::png(

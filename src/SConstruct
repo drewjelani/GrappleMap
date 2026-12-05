@@ -1,5 +1,17 @@
 import os
 
+# Build variables (scons VAR=value on the command line, or the same name in the environment):
+#
+#   GLM_INCLUDE_DIR  include dir that contains glm/ for the emscripten build. Point it at an
+#                    isolated copy of the glm headers (e.g. /opt/em-inc with /opt/em-inc/glm);
+#                    never at /usr/include itself, or emcc picks up the host's libc/boost headers.
+#                    Unset means glm must already be on emcc's default include path.
+
+def build_var(name, default=None):
+	return ARGUMENTS.get(name, os.environ.get(name, default))
+
+glm_include_dir = build_var('GLM_INCLUDE_DIR')
+
 # release:
 env = Environment(ENV=os.environ, CCFLAGS='-Wall -Wextra -pedantic -Wno-missing-field-initializers -std=c++1y -DNDEBUG -O3 -DUSE_FTGL')
 env.ParseConfig('pkg-config --cflags --libs libgvc freetype2')
@@ -13,7 +25,12 @@ env.ParseConfig('pkg-config --cflags --libs libgvc freetype2')
 # debugging:
 #env = Environment(ENV=os.environ, CCFLAGS='-Wall -Wextra -pedantic -std=c++1y -g')
 
-emscripten_compile_flags = '-Wall -Wextra -Wno-dollar-in-identifier-extension -Wno-vla-extension -pedantic -std=c++1y -DNDEBUG -O3 -s TOTAL_MEMORY=134217728'
+# Modern emscripten (3.x): boost headers come from emscripten's own port, and the heap may
+# grow past TOTAL_MEMORY (the ~3MB database is preloaded into it). The output is
+# libgrapplemap.{js,wasm,data}.
+emscripten_compile_flags = '-Wall -Wextra -Wno-dollar-in-identifier-extension -Wno-vla-extension -pedantic -std=c++1y -DNDEBUG -O3 -s TOTAL_MEMORY=134217728 -s USE_BOOST_HEADERS=1 -s ALLOW_MEMORY_GROWTH=1'
+if glm_include_dir:
+	emscripten_compile_flags += ' -I' + glm_include_dir
 emscripten_gfx_flags = '-s USE_WEBGL2=1 -s FULL_ES3=1 -s USE_GLFW=3'
 
 em_env = Environment(
