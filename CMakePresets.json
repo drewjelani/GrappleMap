@@ -1,0 +1,33 @@
+{
+  "version": 4,
+  "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "native",
+      "displayName": "Native tools (g++/clang)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/native",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "emscripten",
+      "displayName": "Web library (emsdk)",
+      "description": "Needs EMSDK in the environment, and the native preset built first (GrappleMap.txt.index).",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/emscripten",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "GLM_INCLUDE_DIR": "$env{GLM_INCLUDE_DIR}"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "native", "configurePreset": "native" },
+    { "name": "emscripten", "configurePreset": "emscripten" }
+  ]
+}

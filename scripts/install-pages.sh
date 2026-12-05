@@ -4,12 +4,13 @@
 #   scripts/install-pages.sh [output_dir]      (default: ./GrappleMap)
 #
 # Environment:
-#   SKIP_BUILD=1   use the already-built src/libgrapplemap.{js,wasm,data} and src/grapplemap-tojson
-#   JOBS=n         scons parallelism (default 4)
+#   SKIP_BUILD=1   use the already-built build/emscripten/libgrapplemap.{js,wasm,data} and
+#                  build/native/grapplemap-tojson
+#   JOBS=n         build parallelism (default 4)
 #   IMAGE_URL=...  where the search page loads thumbnails/videos from (default: res/, i.e. the
 #                  mkpospages output served next to the site)
 #
-# The emscripten build needs GLM_INCLUDE_DIR (see src/SConstruct).
+# The emscripten build needs EMSDK and GLM_INCLUDE_DIR (see CMakeLists.txt).
 
 set -euo pipefail
 
@@ -18,8 +19,12 @@ cd "$(dirname "$0")/.."
 output=${1:-./GrappleMap}
 
 if [ -z "${SKIP_BUILD:-}" ]; then
-	(cd src && scons -j"${JOBS:-4}" -Q noX)
+	cmake --preset native && cmake --build --preset native -j"${JOBS:-4}"
+	cmake --preset emscripten && cmake --build --preset emscripten -j"${JOBS:-4}"
 fi
+
+native=build/native
+web=build/emscripten
 
 echo "Creating $output/."
 
@@ -40,13 +45,13 @@ cp src/editor.{css,js} "$output"/editor/
 # Each page loads libgrapplemap.js from its own directory, and emscripten resolves the
 # .wasm/.data next to the script, so every page directory gets a copy.
 for d in "$output" "$output"/composer "$output"/explorer "$output"/editor; do
-	cp src/libgrapplemap.{js,wasm,data} "$d"/
+	cp "$web"/libgrapplemap.{js,wasm,data} "$d"/
 done
 
 echo "image_url='${IMAGE_URL:-res/}';" > "$output"/config.js
 
 cp GrappleMap.txt "$output"/
-src/grapplemap-tojson --db GrappleMap.txt --output "$output"/grapplemap.json
+"$native"/grapplemap-tojson --db GrappleMap.txt --output "$output"/grapplemap.json
 
 echo -e "\nFor the position pages with pictures/videos, run (with DejaVuSans.ttf in the cwd):\n"
-echo -e "  src/grapplemap-mkpospages --output_dir=${output}\n"
+echo -e "  build/native/grapplemap-mkpospages --output_dir=${output}\n"

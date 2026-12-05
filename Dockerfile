@@ -9,34 +9,41 @@
 #   pospages  native grapplemap-mkpospages + ffmpeg; writes position pages, thumbnails and
 #             videos to /out (ghcr.io/drewjelani/grapplemap-pospages)
 #   test      round-trip test (tests/roundtrip.sh); the build fails if the test fails
-#   builder   everything compiled (native tools + emscripten web library)
+#   native    native tools (CMake preset `native`) and GrappleMap.txt.index
+#   builder   native + the emscripten web library (CMake preset `emscripten`)
 
 ARG EMSDK_VERSION=3.1.74
 
 FROM --platform=linux/amd64 emscripten/emsdk:${EMSDK_VERSION} AS deps
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      scons pkg-config g++ \
+      pkg-config g++ \
       libgraphviz-dev libfreetype-dev libftgl-dev \
       libboost-dev libboost-program-options-dev \
       libboost-filesystem-dev libboost-system-dev \
       libosmesa6-dev libglu1-mesa-dev libpng-dev libglm-dev \
     && rm -rf /var/lib/apt/lists/*
+# Ubuntu 22.04 ships CMake 3.22; the presets need >= 3.24.
+RUN pip3 install --no-cache-dir cmake==3.31.6 ninja==1.11.1.4
 # glm for emcc from an isolated copy of the distro headers: putting /usr/include itself on
 # emcc's include path would pull in the host's libc and boost headers.
 RUN mkdir -p /opt/em-inc && cp -r /usr/include/glm /opt/em-inc/
 ENV GLM_INCLUDE_DIR=/opt/em-inc
 
-FROM deps AS builder
+FROM deps AS native
 ARG JOBS=6
 WORKDIR /gm
-COPY GrappleMap.txt ./
+COPY GrappleMap.txt CMakeLists.txt CMakePresets.json ./
 COPY vendor ./vendor
 COPY scripts ./scripts
 COPY src ./src
-# The indexer runs first (the web library preloads GrappleMap.txt.index), then everything else.
-RUN cd src && scons -j${JOBS} -Q noX
+# Builds the tools and runs the indexer (GrappleMap.txt.index, which the web library preloads).
+RUN cmake --preset native && cmake --build --preset native -j${JOBS}
 
-FROM builder AS test
+FROM native AS builder
+ARG JOBS=6
+RUN cmake --preset emscripten && cmake --build --preset emscripten -j${JOBS}
+
+FROM native AS test
 COPY tests ./tests
 RUN tests/roundtrip.sh
 
@@ -54,8 +61,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libboost-program-options1.74.0 libboost-filesystem1.74.0 libgvc6 libcgraph6 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /gm
-COPY --from=builder /gm/src/grapplemap-mkpospages /usr/local/bin/
-COPY --from=builder /gm/GrappleMap.txt /gm/GrappleMap.txt.index /gm/
+COPY --from=native /gm/build/native/grapplemap-mkpospages /usr/local/bin/
+COPY --from=native /gm/GrappleMap.txt /gm/GrappleMap.txt.index /gm/
 # rendering.hpp loads "DejaVuSans.ttf" from the cwd
 RUN cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /gm/
 ENTRYPOINT ["grapplemap-mkpospages", "--db", "/gm/GrappleMap.txt", "--output_dir", "/out"]

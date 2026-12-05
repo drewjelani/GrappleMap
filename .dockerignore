@@ -1,9 +1,7 @@
 .git
 .github
 **/*.o
-**/.sconsign.dblite
-src/grapplemap-*
-src/libgrapplemap.*
+build
 GrappleMap.txt.index
 GrappleMap
 out

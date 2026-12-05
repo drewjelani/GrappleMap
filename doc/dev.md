@@ -14,17 +14,23 @@ To install the tools and libraries for the native tools on Ubuntu, run:
 
     scripts/apt-install-devtools.sh
 
-Then build the command-line tools (indexer, todot, dbtojs, tojson, resave, diff):
+The build is CMake (>= 3.24) with two presets. Build the native tools (indexer, todot, dbtojs,
+tojson, resave, diff, plus the offscreen renderers mkpospages and mkvid) into `build/native/`:
 
-    cd src
-    scons -j8 tools
+    cmake --preset native
+    cmake --build --preset native -j8                 # or: --target tools (command-line tools only)
 
-`scons noX` also builds `grapplemap-mkpospages`, `grapplemap-mkvid` and the emscripten web
-library `libgrapplemap.{js,wasm,data}`. The web library needs emsdk 3.1.x on the PATH and glm
-headers in an isolated include dir:
+The native build also runs the indexer, which writes `GrappleMap.txt.index` next to the
+database. The emscripten web library `libgrapplemap.{js,wasm,data}` preloads that index, so build
+it second, into `build/emscripten/`. It needs emsdk 3.1.x (`EMSDK` set, e.g. by `emsdk_env.sh`)
+and glm headers in an isolated include dir:
 
     mkdir -p /opt/em-inc && cp -r /usr/include/glm /opt/em-inc/
-    scons -j8 noX GLM_INCLUDE_DIR=/opt/em-inc
+    GLM_INCLUDE_DIR=/opt/em-inc cmake --preset emscripten
+    cmake --build --preset emscripten -j8
+
+Both presets write `compile_commands.json` into their build dir for clangd and other tooling
+(e.g. `ln -s build/native/compile_commands.json .`).
 
 `scripts/install-pages.sh <dir>` assembles the static site, and `tests/roundtrip.sh` runs the
 round-trip test against the built tools.

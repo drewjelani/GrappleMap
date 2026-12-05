@@ -5,9 +5,9 @@ machine-readable export: downstream code (the TypeScript `@grapplemap/data` pack
 anything built on it) is typed from this document.
 
 ```bash
-cd src && scons grapplemap-tojson
-./grapplemap-tojson --db ../GrappleMap.txt --output grapplemap.json   # --output - (default) = stdout
-./grapplemap-tojson --db ../GrappleMap.txt --pretty                      # one node/transition per line
+cmake --preset native && cmake --build --preset native --target grapplemap-tojson
+build/native/grapplemap-tojson --db GrappleMap.txt --output grapplemap.json   # --output - (default) = stdout
+build/native/grapplemap-tojson --db GrappleMap.txt --pretty                      # one node/transition per line
 ```
 
 The Docker `site` build publishes it as `grapplemap.json` next to the web pages

@@ -2,7 +2,6 @@
 *.pyc
 *.vo
 *.glob
-.sconsign.dblite
 proofs/deps
 src/grapplemap-*
 src/tags
@@ -23,3 +22,4 @@ cloudflare/.wrangler/
 node_modules/
 test-results/
 playwright-report/
+build/
