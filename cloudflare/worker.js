@@ -27,14 +27,20 @@ export default {
     if (!("body" in object)) return new Response(null, { status: 304, headers });
 
     let status = 200;
-    if (object.range && request.headers.has("range")) {
-      const { offset = 0, length = object.size - offset } = object.range;
-      if ("suffix" in object.range) {
-        const start = object.size - object.range.suffix;
-        headers.set("content-range", `bytes ${start}-${object.size - 1}/${object.size}`);
+    const range = object.range;
+    if (range && request.headers.has("range")) {
+      // R2Range is {offset, length} | {suffix}; absent members may be present as undefined.
+      let start;
+      let end;
+      if (typeof range.suffix === "number") {
+        start = Math.max(0, object.size - range.suffix);
+        end = object.size - 1;
       } else {
-        headers.set("content-range", `bytes ${offset}-${offset + length - 1}/${object.size}`);
+        start = typeof range.offset === "number" ? range.offset : 0;
+        end = typeof range.length === "number" ? start + range.length - 1 : object.size - 1;
       }
+      headers.set("content-range", `bytes ${start}-${end}/${object.size}`);
+      headers.set("content-length", String(end - start + 1));
       status = 206;
     }
     return new Response(request.method === "HEAD" ? null : object.body, { status, headers });
