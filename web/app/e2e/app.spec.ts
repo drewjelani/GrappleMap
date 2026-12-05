@@ -161,6 +161,13 @@ test("composer: build a drill, it plays, the URL round-trips", async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+test("composer keeps old disconnected drills (legacy example drills) and flags the gaps", async ({ page }) => {
+  await page.goto("composer/index.html?27,133");
+  await ready(page);
+  await expect(page.locator("[data-steps]")).toHaveAttribute("data-steps", "27,133");
+  await expect(page.getByRole("note")).toContainText("Gap");
+});
+
 test("composer without a query starts a random drill", async ({ page }) => {
   await page.goto("composer/");
   await ready(page);

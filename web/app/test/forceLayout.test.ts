@@ -51,5 +51,11 @@ describe("forceLayout", () => {
         1,
       ),
     ).toEqual({ x: -1, y: -1, width: 12, height: 7 });
+    // Grown around the centre to the minimum size, so small graphs aren't blown up.
+    const two = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ];
+    expect(bounds(two, 5, 100, 50)).toEqual({ x: -45, y: -25, width: 100, height: 50 });
   });
 });

@@ -3,7 +3,6 @@ import {
   type GrappleMapDb,
   getNode,
   getTransition,
-  isConnectedPath,
   randomPath,
   type Step,
   stepFrom,
@@ -27,12 +26,15 @@ import page from "./pages.module.css";
 type ComposerState = ReturnType<typeof parseComposerQuery>;
 const format = (s: ComposerState) => (s.drill ? formatComposerQuery(s.drill, s.view) : "");
 
-/** A drill from the URL, if it refers to existing, connected transitions / an existing position. */
+/**
+ * A drill from the URL, if it refers to existing transitions / an existing position. Like the
+ * legacy composer, steps that don't connect are still played (old shared links can predate
+ * database changes); the page points the gaps out.
+ */
 function validDrill(db: GrappleMapDb, drill: Drill | null): Drill | null {
   if (!drill) return null;
   if (drill.kind === "position") return db.nodes[drill.node] ? drill : null;
-  if (drill.steps.some((s) => !db.transitions[s.transition])) return null;
-  return isConnectedPath(db, drill.steps) ? drill : null;
+  return drill.steps.every((s) => db.transitions[s.transition]) ? drill : null;
 }
 
 function Choice({
@@ -101,7 +103,7 @@ export default function ComposerPage() {
       <div className={page.composerStage}>
         <div className={page.bigPlayer} data-testid="composer-player">
           {steps.length > 0 ? (
-            <GrappleMapPlayer db={db} steps={steps} view={view} playing={playing} speed={speed} />
+            <GrappleMapPlayer db={db} steps={steps} view={view} playing={playing} speed={speed} follow />
           ) : (
             <GrappleMapPlayer db={db} position={startNode} view={view} />
           )}
@@ -149,9 +151,15 @@ export default function ComposerPage() {
           {steps.map((s, i) => {
             const t = getTransition(db, s.transition);
             const removable = (i === 0 && steps.length >= 2) || i === steps.length - 1;
+            const gap = i > 0 && stepFrom(db, s).node !== stepTo(db, steps[i - 1] as Step).node;
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: a drill may repeat a transition
               <li key={i} className={page.chainStep}>
+                {gap && (
+                  <p className={page.gap} role="note">
+                    Gap: this step doesn't start where the previous one ends ({nodeLink(stepFrom(db, s).node)}).
+                  </p>
+                )}
                 <div className={page.chainHead}>
                   <span>
                     {i + 1}. {displayName(t)}{" "}

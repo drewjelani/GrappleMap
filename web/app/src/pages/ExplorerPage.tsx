@@ -73,7 +73,7 @@ function Graph({
   useEffect(() => {
     previous.current = layout;
   }, [layout]);
-  const box = bounds(layout.values(), 70);
+  const box = bounds(layout.values(), 70, 520, 360);
   const focus = state.nodes[0];
   const selected = new Set(state.nodes);
   const key = (e: KeyboardEvent, f: () => void) => {

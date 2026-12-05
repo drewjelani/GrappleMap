@@ -188,6 +188,14 @@
   min-height: var(--tap);
 }
 
+.gap {
+  margin: 0 0 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #fff4e5;
+  font-size: 0.9rem;
+}
+
 .chainTo {
   padding-left: 24px;
 }

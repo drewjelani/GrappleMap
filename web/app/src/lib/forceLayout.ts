@@ -131,8 +131,16 @@ export function forceLayout(
   return out;
 }
 
-/** Bounding box of points, padded; for an SVG viewBox. */
-export function bounds(points: Iterable<Point>, pad: number): { x: number; y: number; width: number; height: number } {
+/**
+ * Bounding box of points, padded and grown (around its centre) to at least `minWidth` ×
+ * `minHeight`, so a small graph isn't blown up; for an SVG viewBox.
+ */
+export function bounds(
+  points: Iterable<Point>,
+  pad: number,
+  minWidth = 0,
+  minHeight = 0,
+): { x: number; y: number; width: number; height: number } {
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
@@ -143,6 +151,8 @@ export function bounds(points: Iterable<Point>, pad: number): { x: number; y: nu
     maxX = Math.max(maxX, p.x);
     maxY = Math.max(maxY, p.y);
   }
-  if (minX > maxX) return { x: -pad, y: -pad, width: 2 * pad, height: 2 * pad };
-  return { x: minX - pad, y: minY - pad, width: maxX - minX + 2 * pad, height: maxY - minY + 2 * pad };
+  if (minX > maxX) minX = maxX = minY = maxY = 0;
+  const width = Math.max(maxX - minX + 2 * pad, minWidth);
+  const height = Math.max(maxY - minY + 2 * pad, minHeight);
+  return { x: (minX + maxX) / 2 - width / 2, y: (minY + maxY) / 2 - height / 2, width, height };
 }
