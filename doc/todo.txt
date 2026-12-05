@@ -25,7 +25,6 @@ glfw frontend:
 - respect 'draggable' again(?)
 - test clipboard
 - restore remaining disabled commands
-- make dependency on Vrui (for video playback) optional (because we eventually want to target WebAssembly, where glfw is likely available but Vrui likely isn't)
 - fix bad pixels at bottom of video monitor
 - sometimes video frames seem to appear in duplicate
 - use mouse to enter reorientations
@@ -50,7 +49,6 @@ vrui frontend:
   slider is replaced with the microplayback slider
 - quickly record frames in non-real-time when zoom mode is entered,
   so that zoomed seeking works without preconditions
-- reuse VideoPlayer and VideoMonitor in VruiXine
 - reorienting first/last segment doesn't (always) work
 
 playback:

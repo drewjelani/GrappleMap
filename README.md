@@ -32,12 +32,6 @@ The main interface for the database is the [website](http://eel.is/GrappleMap/),
 
 In addition, there is:
 
-- a native editor (only built and tested on Linux)
-
-- a VR interface (only built and tested on Linux):
-
-  [![screenshot](https://img.youtube.com/vi/MAeBgGZ1GdM/0.jpg)](https://www.youtube.com/watch?v=MAeBgGZ1GdM)
-
 - some utilities for making videos of scripted or randomly generated matches, like these:
 
   [![demo](https://img.youtube.com/vi/sdygmrlm-ck/0.jpg)](https://www.youtube.com/watch?v=sdygmrlm-ck)

@@ -5,11 +5,11 @@ To install the tools and libraries necessary for GrappleMap development on a Ubu
 
     scripts/apt-install-devtools.sh
 
-To build the GLFW-based editor, do:
+To build the command-line tools:
 
     cd src
-    scons -j8 grapplemap-glfw-editor
+    scons -j8 tools
 
-Once the build completes, the editor can be run with e.g.:
-
-    ./grapplemap-glfw-editor --db ../GrappleMap.txt p34
+`scons noX` also builds `grapplemap-mkpospages`, `grapplemap-mkvid` and the emscripten web
+library `libgrapplemap.{js,wasm,data}` (needs emsdk 3.1.x and `GLM_INCLUDE_DIR`, see
+`src/SConstruct`). `scripts/install-pages.sh <dir>` assembles the static site.
