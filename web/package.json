@@ -6,7 +6,8 @@
   "workspaces": [
     "packages/data",
     "packages/player",
-    "packages/demo"
+    "packages/demo",
+    "app"
   ],
   "engines": {
     "node": ">=24"
@@ -14,10 +15,10 @@
   "scripts": {
     "check": "biome check .",
     "fix": "biome check --write .",
-    "typecheck": "tsc -b && tsc -p packages/data/tsconfig.test.json && tsc -p packages/demo/tsconfig.json && tsc -p scripts/tsconfig.json",
+    "typecheck": "tsc -b && tsc -p packages/data/tsconfig.test.json && tsc -p packages/demo/tsconfig.json && tsc -p app/tsconfig.json && tsc -p scripts/tsconfig.json",
     "test": "vitest run",
-    "build": "tsc -b && npm run build -w @grapplemap/demo",
-    "e2e": "npm run e2e -w @grapplemap/demo",
+    "build": "tsc -b && npm run build -w @grapplemap/demo && npm run build -w @grapplemap/app",
+    "e2e": "npm run e2e -w @grapplemap/demo && npm run e2e -w @grapplemap/app",
     "build:sqlite": "node scripts/build-sqlite.ts"
   },
   "devDependencies": {

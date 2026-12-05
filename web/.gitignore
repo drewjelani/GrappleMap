@@ -5,3 +5,4 @@ test-results/
 playwright-report/
 grapplemap.sqlite
 packages/demo/public/grapplemap.json
+app/public/grapplemap.json

@@ -7,6 +7,7 @@ npm workspace (Node 24+) for the TypeScript side of GrappleMap:
 | [`packages/data`](packages/data/README.md)     | `@grapplemap/data`: types, loader, GrappleMap.txt decoder, pose math, graph and tag queries |
 | [`packages/player`](packages/player/README.md) | `@grapplemap/player`: React (react-three-fiber) stick-figure player                         |
 | `packages/demo`                                | Private Vite app: pick a position/transition and play it (manual check + Playwright test)   |
+| [`app`](app/README.md)                         | The GrappleMap web app at `/grapplemap/`: search, position pages, composer, explorer        |
 | `scripts/build-sqlite.ts`                      | `grapplemap.json` → `grapplemap.sqlite` ([schema](../doc/sqlite-format.md))                 |
 
 ```bash
@@ -16,9 +17,10 @@ npm ci
 npm run check        # Biome (lint + format)
 npm run typecheck
 npm test             # Vitest
-npm run build        # packages (tsc -b) + demo (vite)
-npm run e2e          # Playwright against the built demo (npx playwright install chromium once)
+npm run build        # packages (tsc -b) + demo + app (vite)
+npm run e2e          # Playwright against the built demo and app (npx playwright install chromium once)
 npm run dev -w @grapplemap/demo
+npm run dev -w @grapplemap/app     # http://localhost:5174/grapplemap/
 node scripts/build-sqlite.ts --out grapplemap.sqlite
 ```
 

@@ -1,0 +1,90 @@
+/* Global defaults only; component styles live in CSS modules. */
+:root {
+  --fg: #1d1d1f;
+  --muted: #5f6368;
+  --line: #d9dbe0;
+  --accent: #1a5fd0;
+  --red: #c62828;
+  --blue: #1f4fd8;
+  --chip: #eef2fa;
+  --radius: 10px;
+  --gap: 12px;
+  --header-h: 52px;
+  --tap: 44px;
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* The page background must be on the root element only: the shared thumbnail canvas sits behind
+   the content (z-index -1) and shows through the transparent thumbnail boxes. A background on
+   <body> or on content wrappers would paint over it. */
+html {
+  background: #fff;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:hover {
+  background: #f4f6fb;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+select,
+input[type="search"],
+input[type="text"] {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

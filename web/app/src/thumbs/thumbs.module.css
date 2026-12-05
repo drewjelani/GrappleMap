@@ -1,0 +1,15 @@
+.canvasLayer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  /* Transparent on purpose: the shared canvas behind the page draws the picture here. */
+  background: transparent;
+  border-radius: 6px;
+}
