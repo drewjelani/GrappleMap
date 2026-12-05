@@ -124,7 +124,7 @@ namespace GrappleMap
 
 			if (force || app.dirty != d)
 			{
-				app.dirty = move(d);
+				app.dirty = std::move(d);
 				EM_ASM({ update_modified(); });
 			}
 		}

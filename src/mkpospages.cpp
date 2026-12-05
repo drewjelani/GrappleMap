@@ -151,14 +151,6 @@ namespace
 		return desc.empty() ? "?" : desc.front();
 	}
 
-	string desc(Graph const & g, SeqNum const s)
-	{
-		auto desc = replace_all(g[s].description.front(), "\\n", "<br>");
-		if (desc == "...") desc.clear();
-		if (!desc.empty()) desc += "<br>";
-		return desc;
-	}
-
 	string html5head(string const title)
 	{
 		return
@@ -400,11 +392,6 @@ namespace
 				<< link(base + code(ImageView{view.mirror, Heading::N, {}}) + ".html", "3<sup><span style='font-size:smaller'>rd</span></sup>");
 		}
 		else abort();
-	}
-
-	double range(Position const & p)
-	{
-		return distanceSquared(p[player0][Core], p[player1][Core]);
 	}
 
 	void write_transition_gifs(ImageMaker & mkimg, Graph const & g)

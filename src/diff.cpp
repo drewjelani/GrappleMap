@@ -170,7 +170,7 @@ namespace GrappleMap
 				optional<CommonNode> common;
 
 				for (auto && b : nodenums(gb))
-					if (common = compare_position(a, b))
+					if ((common = compare_position(a, b)))
 					{
 						diff.b_to_c[b] = c;
 						break;
@@ -203,7 +203,7 @@ namespace GrappleMap
 				optional<CommonEdge> common;
 
 				for (auto && b : seqnums(gb))
-					if (common = compare_edge(a, b))
+					if ((common = compare_edge(a, b)))
 					{
 						diff.sb_to_c[b] = c;
 						break;

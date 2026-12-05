@@ -56,7 +56,10 @@ if(EMSCRIPTEN)
 			"grapplemap-indexer, and the web library preloads the index.")
 	endif()
 
-	set(GM_EM_FLAGS
+	# USE_BOOST_HEADERS also matters when compiling (it puts the port's headers on the include
+	# path); the rest are link-time settings, which em++ warns about at compile time.
+	set(GM_EM_COMPILE_FLAGS -sUSE_BOOST_HEADERS=1)
+	set(GM_EM_LINK_FLAGS
 		-sTOTAL_MEMORY=134217728 -sUSE_BOOST_HEADERS=1 -sALLOW_MEMORY_GROWTH=1
 		-sUSE_WEBGL2=1 -sFULL_ES3=1 -sUSE_GLFW=3)
 
@@ -77,11 +80,13 @@ if(EMSCRIPTEN)
 	endif()
 	if(GM_WARNINGS)
 		target_compile_options(libgrapplemap PRIVATE
-			-Wall -Wextra -pedantic -Wno-dollar-in-identifier-extension -Wno-vla-extension)
+			-Wall -Wextra -pedantic -Wno-dollar-in-identifier-extension -Wno-vla-extension
+			# EM_ASM({ ... }) without arguments
+			-Wno-variadic-macro-arguments-omitted)
 	endif()
-	target_compile_options(libgrapplemap PRIVATE ${GM_EM_FLAGS})
+	target_compile_options(libgrapplemap PRIVATE ${GM_EM_COMPILE_FLAGS})
 	target_link_options(libgrapplemap PRIVATE
-		${GM_EM_FLAGS}
+		${GM_EM_LINK_FLAGS}
 		--bind
 		"SHELL:--preload-file ${SRC}/triangle.vertexshader@triangle.vertexshader"
 		"SHELL:--preload-file ${SRC}/triangle.fragmentshader@triangle.fragmentshader"

@@ -29,6 +29,10 @@ and glm headers in an isolated include dir:
     GLM_INCLUDE_DIR=/opt/em-inc cmake --preset emscripten
     cmake --build --preset emscripten -j8
 
+Both presets build with `-Wall -Wextra -pedantic` and no warnings, except four C++17
+deprecation warnings in the emscripten build for `std::wstring_convert`/`std::codecvt_utf8`
+(`editor_canvas.cpp`, `js_conversions.cpp`), which have no drop-in standard replacement.
+
 Both presets write `compile_commands.json` into their build dir for clangd and other tooling
 (e.g. `ln -s build/native/compile_commands.json .`).
 

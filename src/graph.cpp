@@ -141,17 +141,17 @@ void Graph::set(optional<SeqNum> const num, optional<Sequence> seq)
 			from = find_or_add(seq->positions.front()),
 			to = find_or_add(seq->positions.back());
 
-		Edge e{from, to, move(*seq)};
+		Edge e{from, to, std::move(*seq)};
 
 		if (num)
 		{
 			e.modified = modified;
-			data[*num] = move(e);
+			data[*num] = std::move(e);
 		}
 		else
 		{
 			e.modified = added;
-			data[&Data::edges].push_back(move(e));
+			data[&Data::edges].push_back(std::move(e));
 		}
 
 		compute_in_out(*from);
@@ -284,7 +284,7 @@ Graph::Graph(vector<NamedPosition> pp, vector<Sequence> ss)
 			if (!x.description.empty() && x.description == p.description)
 				error("multiple positions named \"" + x.description[0] + "\"");
 
-		data[&Data::nodes].push_back(Node(move(p)));
+		data[&Data::nodes].push_back(Node(std::move(p)));
 	}
 
 	for (auto && s : ss)
@@ -292,7 +292,7 @@ Graph::Graph(vector<NamedPosition> pp, vector<Sequence> ss)
 		ReorientedNode const
 			from = find_or_add(s.positions.front()),
 			to = find_or_add(s.positions.back());
-		data[&Data::edges].push_back(Edge{from, to, move(s)});
+		data[&Data::edges].push_back(Edge{from, to, std::move(s)});
 	}
 
 	for (auto && n : nodenums(*this))
@@ -309,7 +309,7 @@ Graph::Graph(vector<NamedPosition> pp, vector<Sequence> ss, vector<pair<NodeNum,
 			if (!x.description.empty() && x.description == p.description)
 				error("multiple positions named \"" + x.description[0] + "\"");
 
-		data[&Data::nodes].push_back(Node(move(p)));
+		data[&Data::nodes].push_back(Node(std::move(p)));
 	}
 
 	auto find_or_add_indexed =
@@ -338,7 +338,7 @@ Graph::Graph(vector<NamedPosition> pp, vector<Sequence> ss, vector<pair<NodeNum,
 		ReorientedNode const
 			from = find_or_add_indexed(s.positions.front(), index[i].first),
 			to = find_or_add_indexed(s.positions.back(), index[i].second);
-		data[&Data::edges].push_back(Edge{from, to, move(s)});
+		data[&Data::edges].push_back(Edge{from, to, std::move(s)});
 	}
 
 	for (auto && n : nodenums(*this))

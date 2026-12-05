@@ -122,7 +122,7 @@ constexpr size_t columns = 10;
 void ImageMaker::make_mp4(
 	string const filename,
 	string const linkname,
-	size_t const delay,
+	size_t const /*delay*/,
 	unsigned const width, unsigned const height,
 	V3 const bg_color,
 	View const & view,
@@ -178,7 +178,7 @@ void ImageMaker::make_mp4(
 			video_generators.add_job(VideoGenerationJob
 				{ res_dir + "/store/" + filename
 				, n, width, height
-				, move(buf) });
+				, std::move(buf) });
 		});
 }
 

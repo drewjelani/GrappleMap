@@ -47,8 +47,6 @@ namespace
 
 			while (elapsed > 0)
 			{
-				bool detailed = false;
-
 				double remaining = (1 - howFar) / 5;
 
 				if (remaining > elapsed)

@@ -22,12 +22,6 @@ namespace
 		error("not a base 62 digit: " + std::string(1, c));
 	}
 
-	string desc(Graph::Node const & n) // TODO: bad, tojs should not alter description strings
-	{
-		auto desc = n.description;
-		return desc.empty() ? "?" : desc.front();
-	}
-
 	constexpr size_t encoded_pos_size = 2 * joint_count * 3 * 2 + 4 * 5;
 
 	Position decodePosition(char const * const s)
@@ -78,7 +72,7 @@ namespace
 						auto const props = properties_in_desc(desc);
 
 						v.push_back(Sequence
-							{ move(desc)
+							{ std::move(desc)
 							, vector<Position>{}
 							, line_nr - desc.size()
 							, props.count("detailed") != 0
@@ -119,7 +113,7 @@ namespace
 	{
 		string s;
 
-		auto g = [&o, &s](double const d)
+		auto g = [&s](double const d)
 			{
 				int const i = int(std::round(d * 1000));
 				assert(i >= 0);
@@ -165,7 +159,7 @@ Graph loadGraph(char const * const b, char const * const e)
 		}
 		else ++i;
 
-	return Graph(move(pp), move(edges));
+	return Graph(std::move(pp), std::move(edges));
 }
 
 Graph loadGraph(std::istream & ff)
@@ -225,9 +219,9 @@ Graph loadGraph(string const filename)
 	edges.erase(std::remove_if(edges.begin(), edges.end(), is_pos), edges.end());
 
 	if (!connections.empty())
-		return Graph(move(pp), move(edges), connections);
+		return Graph(std::move(pp), std::move(edges), connections);
 
-	Graph g(move(pp), move(edges));
+	Graph g(std::move(pp), std::move(edges));
 	writeIndex(indexFile, g, dbhash);
 	return g;
 }

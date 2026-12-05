@@ -11,9 +11,7 @@ namespace GrappleMap {
 namespace
 {
 	#ifndef EMSCRIPTEN
-	void glNormal(V3 const & v) { ::glNormal3d(v.x, v.y, v.z); }
 	void glVertex(V3 const & v) { ::glVertex3d(v.x, v.y, v.z); }
-	void glTranslate(V3 const & v) { ::glTranslated(v.x, v.y, v.z); }
 	void glColor(V3 v) { ::glColor3d(v.x, v.y, v.z); }
 	#endif
 

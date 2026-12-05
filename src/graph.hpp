@@ -48,7 +48,7 @@ struct Graph
 
 		Modified modified = original;
 
-		explicit Node(NamedPosition p): NamedPosition(move(p)) {}
+		explicit Node(NamedPosition p): NamedPosition(std::move(p)) {}
 	};
 
 	struct Edge: Sequence
