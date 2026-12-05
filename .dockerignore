@@ -1,13 +1,9 @@
-.git
-.github
-**/*.o
-build
-GrappleMap.txt.index
-GrappleMap
-out
-node_modules
-web
-cloudflare
-blender
-proofs
-drills
+# Allowlist: the build context is exactly the editor's inputs, the same set scripts/editor-key.sh
+# hashes (plus the Dockerfile itself, which the key also covers).
+*
+!GrappleMap.txt
+!CMakeLists.txt
+!CMakePresets.json
+!src
+!tests/roundtrip.sh
+!tests/check_json.py

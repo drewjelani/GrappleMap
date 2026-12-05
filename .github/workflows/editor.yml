@@ -1,0 +1,134 @@
+name: editor
+
+# The wasm editor: the only C++ build left (Docker + emsdk, Dockerfile target `editor`), with the
+# C++ round-trip test (tests/roundtrip.sh) and the grapplemap-tojson fixture for the TypeScript
+# parity tests. Its output is versioned by the editor key (scripts/editor-key.sh: a hash of the
+# Dockerfile, GrappleMap.txt, CMake files, src/ and the round-trip test; the editor preloads
+# GrappleMap.txt, so a database change is an editor change) and published as the asset
+# `editor-<key>.tar.gz` on the prerelease `editor-builds`. Assets are immutable: never replaced.
+#
+# ci.yml calls this on every run. It only builds when no asset exists for the checkout's key, so
+# web-only changes never rebuild the editor, a src/ (or GrappleMap.txt, CMake, Dockerfile) change
+# always does, and the first run on a fresh repo bootstraps the release before the site needs it.
+# Pull requests build but don't publish; the caller gets the bundle as the `editor-bundle` run
+# artifact whenever it was built here (output `built`).
+#
+# Run it by hand (Actions → editor → Run workflow, force=true) to rebuild and re-test an existing
+# key without publishing.
+
+on:
+  workflow_call:
+    inputs:
+      force:
+        description: Build and test even if editor-<key>.tar.gz is already published (it is not replaced)
+        type: boolean
+        default: false
+    outputs:
+      key:
+        description: The editor key of the checkout
+        value: ${{ jobs.key.outputs.key }}
+      built:
+        description: "'true' if the bundle was built in this run (run artifact `editor-bundle`)"
+        value: ${{ jobs.build.outputs.built }}
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build and test even if editor-<key>.tar.gz is already published (it is not replaced)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  RELEASE: editor-builds
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      published: ${{ steps.key.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Editor key, and is it published?
+        id: key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          key=$(scripts/editor-key.sh)
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          if gh release view "$RELEASE" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "editor-$key.tar.gz"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "editor-$key.tar.gz is published: nothing to build" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "editor-$key.tar.gz is not published yet: building it" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  build:
+    needs: key
+    if: needs.key.outputs.published != 'true' || inputs.force
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      built: ${{ steps.pack.outputs.built }}
+    env:
+      KEY: ${{ needs.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Target `editor` depends on `test`, so this also runs the round-trip test.
+      - name: Build the editor + round-trip test (docker target `editor`)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: editor
+          build-args: JOBS=4
+          cache-from: type=gha,scope=editor
+          cache-to: type=gha,mode=max,scope=editor
+          outputs: type=local,dest=out/editor-bundle
+
+      - name: Pack editor-${{ env.KEY }}.tar.gz
+        id: pack
+        run: |
+          echo "$KEY" > out/editor-bundle/EDITOR_KEY
+          echo "$GITHUB_SHA" > out/editor-bundle/SOURCE_REVISION
+          ls -lR out/editor-bundle
+          test -s out/editor-bundle/editor/libgrapplemap.wasm
+          test -s out/editor-bundle/tojson/grapplemap.json
+          tar -C out/editor-bundle --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - . \
+            | gzip -9n > "out/editor-$KEY.tar.gz"
+          sha256sum "out/editor-$KEY.tar.gz" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editor-bundle
+          path: out/editor-${{ env.KEY }}.tar.gz
+          if-no-files-found: error
+
+      - name: Publish editor-${{ env.KEY }}.tar.gz on `editor-builds`
+        if: github.event_name != 'pull_request' && needs.key.outputs.published != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          asset="out/editor-$KEY.tar.gz"
+          published() { gh release view "$RELEASE" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "editor-$KEY.tar.gz"; }
+          if ! gh release view "$RELEASE" > /dev/null 2>&1; then
+            notes="Builds of the wasm editor (Dockerfile target \`editor\`), one asset per editor key
+          (scripts/editor-key.sh). Each editor-<key>.tar.gz holds editor/ (served at /grapplemap/editor/)
+          and tojson/grapplemap.json (the parity-test fixture). Assets are immutable; ci.yml picks the
+          one for its checkout's key."
+            gh release create "$RELEASE" "$asset" --prerelease --latest=false \
+              --target "$GITHUB_SHA" --title "Editor builds" --notes "$notes" || true
+          fi
+          # Never replace an existing asset (another run may have published the same key meanwhile).
+          published || gh release upload "$RELEASE" "$asset" || true
+          published
