@@ -30,12 +30,22 @@ npm run ids:check                                   # exit 1 if ../data/ids.json
 ```
 
 Nothing here needs the C++ build. The only optional input is `grapplemap.json` v1 from the C++
-`grapplemap-tojson` (`docker build --target site --output type=local,dest=../out ..`, or set
-`GM_JSON`), for the parity tests; without it they are skipped.
+`grapplemap-tojson`, for the parity tests; it comes with the editor bundle
+(`../out/editor-bundle/tojson/grapplemap.json`, or set `GM_JSON`; see
+[doc/dev.md](../doc/dev.md)). Without it they are skipped.
 
 Ids live in `../data/`: `ids.json` (current ids + fingerprints, retired ids; rewritten by
 `npm run ids`) and `legacy-index.json` (the frozen alias table for old index-based URLs; never
 regenerated). The export fails if `ids.json` doesn't match `GrappleMap.txt`.
 
-CI: `.github/workflows/web.yml`. Pushes to master publish the exports to the rolling
+The Cloudflare site (the app, `data/v2/` and the wasm editor at `/grapplemap/editor/`):
+
+```bash
+npm run cf:prepare -- ../out/editor-bundle/editor   # lay out ../cloudflare/dist (after npm run build)
+npm run cf:dev                                       # wrangler dev at http://localhost:8787/grapplemap/
+(cd app && BASE_URL=http://localhost:8787/grapplemap/ npx playwright test)   # incl. e2e/site.spec.ts
+```
+
+CI: `.github/workflows/ci.yml` (and `editor.yml`, see [doc/dev.md](../doc/dev.md)). Pushes to
+master deploy to Cloudflare and publish the exports to the rolling
 [`data-latest`](https://github.com/drewjelani/GrappleMap/releases/tag/data-latest) release.

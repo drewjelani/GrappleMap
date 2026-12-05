@@ -27,7 +27,7 @@ redirected, replacing the history entry, to the id form.
 | `/position/p_kmxsd9z9?v=e`    | Position: player, details, incoming/outgoing transitions              | `/position/0`, `res/p0e.html`        |
 | `/composer/?t_…,-t_…`, `?p_…` | Composer: drill chains, append/prepend, play, random drill, share     | `composer/index.html?12,-34`, `?p12` |
 | `/explorer/?p_…,p_…`          | Explorer: neighbourhood graph, tap to move, player                    | `explorer/index.html?600,601`        |
-| `/editor/`                    | The legacy wasm editor (static, not part of the app)                  |                                      |
+| `/editor/`                    | The wasm editor (static, not part of the app)                  |                                      |
 
 Search adds `q=` (text), `v=` (view code, default `e`), `pp=`/`tp=` (1-based pages) after the
 legacy tag list: `?side_control,-top_kneeling&q=kimura&v=W&pp=2`.
