@@ -4,7 +4,7 @@
 #   scripts/install-pages.sh [output_dir]      (default: ./GrappleMap)
 #
 # Environment:
-#   SKIP_BUILD=1   use the already-built src/libgrapplemap.{js,wasm,data}
+#   SKIP_BUILD=1   use the already-built src/libgrapplemap.{js,wasm,data} and src/grapplemap-tojson
 #   JOBS=n         scons parallelism (default 4)
 #   IMAGE_URL=...  where the search page loads thumbnails/videos from (default: res/, i.e. the
 #                  mkpospages output served next to the site)
@@ -46,6 +46,7 @@ done
 echo "image_url='${IMAGE_URL:-res/}';" > "$output"/config.js
 
 cp GrappleMap.txt "$output"/
+src/grapplemap-tojson --db GrappleMap.txt --output "$output"/grapplemap.json
 
 echo -e "\nFor the position pages with pictures/videos, run (with DejaVuSans.ttf in the cwd):\n"
 echo -e "  src/grapplemap-mkpospages --output_dir=${output}\n"

@@ -32,6 +32,9 @@ The main interface for the database is the [website](http://eel.is/GrappleMap/),
 
 In addition, there is:
 
+- a JSON export of the whole graph (`grapplemap-tojson`, format in
+  [doc/json-format.md](doc/json-format.md))
+
 - some utilities for making videos of scripted or randomly generated matches, like these:
 
   [![demo](https://img.youtube.com/vi/sdygmrlm-ck/0.jpg)](https://www.youtube.com/watch?v=sdygmrlm-ck)

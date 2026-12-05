@@ -48,6 +48,8 @@ cmdlibs = ['boost_program_options']
 indexer       = env.Program('grapplemap-indexer', ['indexer.cpp', common], LIBS=cmdlibs)
 todot         = env.Program('grapplemap-todot', ['todot.cpp', common], LIBS=cmdlibs)
 dbtojs        = env.Program('grapplemap-dbtojs', ['dbtojs.cpp', common], LIBS=cmdlibs)
+tojson        = env.Program('grapplemap-tojson', ['tojson.cpp', common], LIBS=cmdlibs)
+resave        = env.Program('grapplemap-resave', ['resave.cpp', common], LIBS=cmdlibs)
 mkpospages    = env.Program('grapplemap-mkpospages', ['mkpospages.cpp', images, rendering, common],
                             LIBS = ['OSMesa', 'GLU', 'ftgl', 'boost_program_options', 'png',
                                     'boost_filesystem', 'boost_system', 'pthread', 'gvc', 'cgraph'])
@@ -64,6 +66,6 @@ Depends(dbindex, indexer)
 Depends(weblib, [db, dbindex])
 
 # Command-line tools without rendering dependencies.
-env.Alias('tools', [indexer, todot, dbtojs, diff])
+env.Alias('tools', [indexer, todot, dbtojs, tojson, resave, diff])
 # Everything that builds without X/GLFW (mkpospages and mkvid render offscreen via OSMesa).
 env.Alias('noX', ['tools', mkpospages, mkvid, weblib])
