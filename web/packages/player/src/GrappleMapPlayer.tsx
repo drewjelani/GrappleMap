@@ -1,0 +1,64 @@
+import { DEFAULT_VIEW, type GrappleMapDb, type Pose, type Step, type View } from "@grapplemap/data";
+import { Canvas } from "@react-three/fiber";
+import type { CSSProperties } from "react";
+import { GrappleMapScene } from "./GrappleMapScene.tsx";
+import { useGrappleMapFrames } from "./useGrappleMapFrames.ts";
+
+interface CommonProps {
+  db: GrappleMapDb;
+  /** Camera heading and mirroring (default: the search page's "e"). */
+  view?: View;
+  /** Orbit/zoom with mouse and touch. Default true. */
+  controls?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}
+
+/** Exactly one of `transition`, `position` or `steps` selects what to play. */
+export type GrappleMapPlayerProps = CommonProps & {
+  playing?: boolean;
+  /** Speed multiplier, 1 = legacy pace. */
+  speed?: number;
+  loop?: boolean;
+} & (
+    | { transition: number; reverse?: boolean; position?: never; steps?: never }
+    | { position: number; transition?: never; reverse?: never; steps?: never }
+    | { steps: Step[]; transition?: never; reverse?: never; position?: never }
+  );
+
+/** A self-contained canvas playing a transition, a sequence of steps, or showing a position. */
+export function GrappleMapPlayer(props: GrappleMapPlayerProps) {
+  const { db, view = DEFAULT_VIEW, playing = true, speed = 1, loop = true, controls = true } = props;
+  const target =
+    props.steps !== undefined
+      ? ({ kind: "steps", steps: props.steps } as const)
+      : props.transition !== undefined
+        ? ({ kind: "transition", transition: props.transition, reverse: props.reverse ?? false } as const)
+        : ({ kind: "position", node: props.position } as const);
+  const frames = useGrappleMapFrames(db, target, view);
+  return (
+    <Canvas className={props.className} style={props.style} dpr={[1, 2]}>
+      <GrappleMapScene frames={frames} view={view} playing={playing} speed={speed} loop={loop} controls={controls} />
+    </Canvas>
+  );
+}
+
+export type GrappleMapPoseProps = CommonProps & ({ position: number; pose?: never } | { pose: Pose; position?: never });
+
+/**
+ * A static pose (a node by id, or any pose). Renders on demand only (no animation loop), so
+ * idle instances cost nothing per frame.
+ */
+export function GrappleMapPose(props: GrappleMapPoseProps) {
+  const { db, view = DEFAULT_VIEW, controls = true } = props;
+  const frames = useGrappleMapFrames(
+    db,
+    props.pose !== undefined ? { kind: "pose", pose: props.pose } : { kind: "position", node: props.position },
+    view,
+  );
+  return (
+    <Canvas className={props.className} style={props.style} dpr={[1, 2]} frameloop="demand">
+      <GrappleMapScene frames={frames} view={view} playing={false} controls={controls} />
+    </Canvas>
+  );
+}

@@ -1,0 +1,38 @@
+{
+  "name": "@grapplemap/player",
+  "version": "0.1.0",
+  "description": "React (react-three-fiber) stick-figure renderer and transition player for GrappleMap",
+  "license": "SEE LICENSE IN ../../../LICENSE",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@grapplemap/data": "0.1.0"
+  },
+  "peerDependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "react": "^19.0.0",
+    "three": ">=0.170.0"
+  },
+  "devDependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@types/react": "19.3.3",
+    "@types/three": "0.187.0",
+    "react": "19.3.1",
+    "three": "0.187.0"
+  }
+}
