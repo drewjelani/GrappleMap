@@ -826,9 +826,9 @@ namespace GrappleMap
 		{
 			if (auto start = named_entity(editor_canvas->editor.getGraph(), desc))
 			{
-				if (Step const * step = boost::get<Step>(&*start))
+				if (Step const * step = std::get_if<Step>(&*start))
 					go_to(**step, editor_canvas->editor);
-				else if (NodeNum const * node = boost::get<NodeNum>(&*start))
+				else if (NodeNum const * node = std::get_if<NodeNum>(&*start))
 					go_to(*node, editor_canvas->editor);
 				else EM_ASM({ alert('todo'); });
 			}

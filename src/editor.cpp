@@ -82,11 +82,11 @@ namespace GrappleMap
 		if (auto start = named_entity(graph, desc))
 		{
 			/*
-			if (Step const * step = boost::get<Step>(&*start))
+			if (Step const * step = std::get_if<Step>(&*start))
 			{
 				selection = {{*step, PositionReorientation{}}};
 			}
-			else*/ if (NodeNum const * node = boost::get<NodeNum>(&*start))
+			else*/ if (NodeNum const * node = std::get_if<NodeNum>(&*start))
 			{
 				go_to(*node, editor);
 /*

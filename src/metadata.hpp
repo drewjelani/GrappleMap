@@ -2,11 +2,11 @@
 #define GRAPPLEMAP_METADATA_HPP
 
 #include "graph_util.hpp"
-#include <boost/variant.hpp>
+#include <variant>
 
 namespace GrappleMap
 {
-	using NamedEntity = boost::variant<NodeNum, Step>;
+	using NamedEntity = std::variant<NodeNum, Step>;
 
 	optional<Step> step_by_desc(Graph const &, string const & desc, optional<NodeNum> from = nullopt);
 	optional<NodeNum> node_by_desc(Graph const &, string const & desc);

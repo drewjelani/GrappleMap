@@ -1,6 +1,6 @@
 #include "graph_util.hpp"
 #include "persistence.hpp"
-#include <boost/variant.hpp>
+#include <variant>
 
 namespace GrappleMap
 {
@@ -53,8 +53,8 @@ namespace GrappleMap
 	{
 		Graph const & ga, & gb;
 
-		using Node = boost::variant<RemovedNode, AddedNode, CommonNode>;
-		using Edge = boost::variant<RemovedEdge, AddedEdge, CommonEdge>;
+		using Node = std::variant<RemovedNode, AddedNode, CommonNode>;
+		using Edge = std::variant<RemovedEdge, AddedEdge, CommonEdge>;
 
 		map<NodeNum, Node> nodes;
 		map<SeqNum, Edge> edges;
@@ -65,11 +65,11 @@ namespace GrappleMap
 		{
 			Edge const & e = edges.at(s);
 
-			if (auto const * a = boost::get<RemovedEdge const>(&e))
+			if (auto const * a = std::get_if<RemovedEdge>(&e))
 				return a_to_c.at(*ga[a->a].to);
-			else if (auto const * b = boost::get<AddedEdge const>(&e))
+			else if (auto const * b = std::get_if<AddedEdge>(&e))
 				return b_to_c.at(*gb[b->b].to);
-			else if (auto const * common = boost::get<CommonEdge const>(&e))
+			else if (auto const * common = std::get_if<CommonEdge>(&e))
 				return a_to_c.at(*ga[common->a].to);
 			else abort();
 		}
@@ -78,11 +78,11 @@ namespace GrappleMap
 		{
 			Edge const & e = edges.at(s);
 
-			if (auto const * a = boost::get<RemovedEdge const>(&e))
+			if (auto const * a = std::get_if<RemovedEdge>(&e))
 				return a_to_c.at(*ga[a->a].from);
-			else if (auto const * b = boost::get<AddedEdge const>(&e))
+			else if (auto const * b = std::get_if<AddedEdge>(&e))
 				return b_to_c.at(*gb[b->b].from);
-			else if (auto const * common = boost::get<CommonEdge const>(&e))
+			else if (auto const * common = std::get_if<CommonEdge>(&e))
 				return a_to_c.at(*ga[common->a].from);
 			else abort();
 		}
@@ -297,22 +297,22 @@ namespace GrappleMap
 
 	string describe(DiffGraph::Node const & n, Graph const & ga, Graph const & gb)
 	{
-		if (auto const * a = boost::get<RemovedNode const>(&n))
+		if (auto const * a = std::get_if<RemovedNode>(&n))
 			return GrappleMap::describe(a->a, ga) + " was removed";
-		else if (auto const * b = boost::get<AddedNode const>(&n))
+		else if (auto const * b = std::get_if<AddedNode>(&n))
 			return GrappleMap::describe(b->b, gb) + " was added"; // todo: only really interesting if it has a name
-		else if (auto const * common = boost::get<CommonNode const>(&n))
+		else if (auto const * common = std::get_if<CommonNode>(&n))
 			return comma_separated(list_diffs(*common, ga, gb));
 		else abort();
 	}
 
 	string describe(DiffGraph::Edge const & e, Graph const & ga, Graph const & gb)
 	{
-		if (auto const * a = boost::get<RemovedEdge const>(&e))
+		if (auto const * a = std::get_if<RemovedEdge>(&e))
 			return GrappleMap::describe(a->a, ga) + " was removed";
-		else if (auto const * b = boost::get<AddedEdge const>(&e))
+		else if (auto const * b = std::get_if<AddedEdge>(&e))
 			return GrappleMap::describe(b->b, gb) + " was added";
-		else if (auto const * common = boost::get<CommonEdge const>(&e))
+		else if (auto const * common = std::get_if<CommonEdge>(&e))
 			return comma_separated(list_diffs(*common, ga, gb));
 		else abort();
 	}
@@ -342,29 +342,29 @@ namespace GrappleMap
 
 		string color(DiffGraph::Node const & n) const
 		{
-			if (boost::get<RemovedNode const>(&n)) return "red";
-			else if (boost::get<AddedNode const>(&n)) return "green";
-			else if (auto const * common = boost::get<CommonNode const>(&n))
+			if (std::get_if<RemovedNode>(&n)) return "red";
+			else if (std::get_if<AddedNode>(&n)) return "green";
+			else if (auto const * common = std::get_if<CommonNode>(&n))
 				return (list_diffs(*common, diff.ga, diff.gb).empty() ? "white" : "orange");
 			else abort();
 		}
 
 		string color(DiffGraph::Edge const & e) const
 		{
-			if (boost::get<RemovedEdge const>(&e)) return "red";
-			else if (boost::get<AddedEdge const>(&e)) return "green";
-			else if (auto const * common = boost::get<CommonEdge const>(&e))
+			if (std::get_if<RemovedEdge>(&e)) return "red";
+			else if (std::get_if<AddedEdge>(&e)) return "green";
+			else if (auto const * common = std::get_if<CommonEdge>(&e))
 				return (list_diffs(*common, diff.ga, diff.gb).empty() ? "white" : "orange");
 			else abort();
 		}
 
 		string label(DiffGraph::Edge const & e) const
 		{
-			if (auto const * a = boost::get<RemovedEdge const>(&e))
+			if (auto const * a = std::get_if<RemovedEdge>(&e))
 				return diff.ga[a->a].description.front();
-			else if (auto const * b = boost::get<AddedEdge const>(&e))
+			else if (auto const * b = std::get_if<AddedEdge>(&e))
 				return diff.gb[b->b].description.front();
-			else if (auto const * common = boost::get<CommonEdge const>(&e))
+			else if (auto const * common = std::get_if<CommonEdge>(&e))
 			{
 				string l = diff.gb[common->b].description.front();
 				if (diff.ga[common->a].description != diff.gb[common->b].description)
@@ -376,11 +376,11 @@ namespace GrappleMap
 
 		string label(DiffGraph::Node const & e) const
 		{
-			if (auto const * a = boost::get<RemovedNode const>(&e))
+			if (auto const * a = std::get_if<RemovedNode>(&e))
 				return name(a->a, diff.ga);
-			else if (auto const * b = boost::get<AddedNode const>(&e))
+			else if (auto const * b = std::get_if<AddedNode>(&e))
 				return name(b->b, diff.gb);
-			else if (auto const * common = boost::get<CommonNode const>(&e))
+			else if (auto const * common = std::get_if<CommonNode>(&e))
 			{
 				string l = name(common->b, diff.gb);
 				if (diff.ga[common->a].description != diff.gb[common->b].description)
@@ -392,9 +392,9 @@ namespace GrappleMap
 
 		bool interesting(DiffGraph::Edge const & e) const
 		{
-			if (boost::get<RemovedEdge const>(&e)) return true;
-			else if (boost::get<AddedEdge const>(&e)) return true;
-			else if (auto const * common = boost::get<CommonEdge const>(&e))
+			if (std::get_if<RemovedEdge>(&e)) return true;
+			else if (std::get_if<AddedEdge>(&e)) return true;
+			else if (auto const * common = std::get_if<CommonEdge>(&e))
 				return (list_diffs(*common, diff.ga, diff.gb).empty() ? false : true);
 			else abort();
 		}
