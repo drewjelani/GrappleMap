@@ -13,7 +13,9 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
     }
 
-    const key = `res/${decodeURIComponent(match[1])}`;
+    // The legacy search page builds `${image_url}/p…` with image_url='res/', i.e. `res//p…`
+    // (Caddy normalises that; do the same), so collapse slashes in the object key.
+    const key = `res/${decodeURIComponent(match[1]).replace(/^\/+/, "").replace(/\/{2,}/g, "/")}`;
     // Range is needed for <video> (Safari refuses mp4 without it); onlyIf handles conditional GETs.
     const object = await env.MEDIA.get(key, { range: request.headers, onlyIf: request.headers });
     if (object === null) return new Response("Not found", { status: 404 });
