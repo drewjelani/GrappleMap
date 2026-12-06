@@ -21,14 +21,14 @@ All URL state is in the query string. Positions and transitions are addressed by
 ids; the old index-based forms are resolved through the alias table (`legacy_index`) and
 redirected, replacing the history entry, to the id form.
 
-| Route                         | Page                                                                                     | Old forms (redirected)               |
-| ----------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------ |
-| `/` (`/index.html`)           | Search: text, tag include/exclude (behind "Filters"), thumbnail view, pages              | `?tag1,-tag2` (unchanged)            |
-| `/position/p_kmxsd9z9?v=e`    | Position: player, details, moves from here (by performer, play inline: `m=`), ways in    | `/position/0`, `res/p0e.html`        |
-| `/move/t_02djpsvg?rev=1`      | Move: animated player (play/pause, scrub, speed, loop), from → to, performer, what next   |                                      |
-| `/composer/?t_…,-t_…`, `?p_…` | "Drills" in the UI: drill chains, add moves at either end, play, random drill, share     | `composer/index.html?12,-34`, `?p12` |
-| `/explorer/?p_…,p_…`          | "Explore": neighbourhood graph, tap to move, player; starts at the last position viewed  | `explorer/index.html?600,601`        |
-| `/editor/`                    | The wasm editor (static, not part of the app; in the header's "⋯" menu)                  |                                      |
+| Route                         | Page                                                                                    | Old forms (redirected)               |
+| ----------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------ |
+| `/` (`/index.html`)           | Search: text, tag include/exclude (behind "Filters"), thumbnail view, pages             | `?tag1,-tag2` (unchanged)            |
+| `/position/p_kmxsd9z9?v=e`    | Position: player, details, moves from here (by performer, play inline: `m=`), ways in   | `/position/0`, `res/p0e.html`        |
+| `/move/t_02djpsvg?rev=1`      | Move: animated player (play/pause, scrub, speed, loop), from → to, performer, what next |                                      |
+| `/composer/?t_…,-t_…`, `?p_…` | "Drills" in the UI: drill chains, add moves at either end, play, random drill, share    | `composer/index.html?12,-34`, `?p12` |
+| `/explorer/?p_…,p_…`          | "Explore": neighbourhood graph, tap to move, player; starts at the last position viewed | `explorer/index.html?600,601`        |
+| `/editor/`                    | The wasm editor (static, not part of the app; in the header's "⋯" menu)                 |                                      |
 
 Search adds `q=` (text), `v=` (view code, default `e`), `pp=`/`tp=` (1-based pages) after the
 legacy tag list: `?side_control,-top_kneeling&q=kimura&v=W&pp=2`. A move page's `d=` carries the
