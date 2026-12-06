@@ -1,5 +1,6 @@
-import { type GrappleMapDb, groupStepsByPerformer, type Role, type Step } from "@grapplemap/data";
+import { type GrappleMapDb, groupStepsByPerformer, performerGroupOrder, type Role, type Step } from "@grapplemap/data";
 import type { ReactNode } from "react";
+import { usePlayingAs } from "../lib/playingAs.ts";
 import styles from "./components.module.css";
 
 const HEADINGS = {
@@ -11,6 +12,10 @@ const HEADINGS = {
  * Moves split by who performs them (`groupStepsByPerformer`): "Top's options" (red), "Bottom's
  * options" (blue), then moves with neither property. Empty groups are left out; `empty` shows
  * when there are no moves at all. `children` renders one group's list.
+ *
+ * With "I'm playing Top/Bottom" set, your group comes first and the opponent's is collapsed
+ * (`performerGroupOrder`). `me` overrides the chosen side for lists where it has changed (after
+ * a sweep in a drill, see `roleAfter`).
  */
 export function PerformerGroups({
   db,
@@ -18,6 +23,7 @@ export function PerformerGroups({
   kind = "options",
   empty,
   testId,
+  me,
   children,
 }: {
   db: GrappleMapDb;
@@ -25,29 +31,41 @@ export function PerformerGroups({
   kind?: keyof typeof HEADINGS;
   empty: ReactNode;
   testId?: string;
+  me?: Role | null;
   children: (steps: Step[], role: Role | null) => ReactNode;
 }) {
+  const [chosen] = usePlayingAs();
+  const mine = me === undefined ? chosen : me;
   if (steps.length === 0) return <>{empty}</>;
   const g = groupStepsByPerformer(db, steps);
-  const groups = [
-    { key: "top", role: "top", steps: g.top },
-    { key: "bottom", role: "bottom", steps: g.bottom },
-    { key: "other", role: null, steps: g.other },
-  ] as const;
   return (
     <div className={styles.groups} data-testid={testId}>
-      {groups.map(
-        (x) =>
-          x.steps.length > 0 && (
-            <section key={x.key} aria-label={HEADINGS[kind][x.key]} data-performer={x.key}>
-              <h3 className={styles.groupHeading}>
-                {x.role && <span className={x.role === "top" ? styles.redDot : styles.blueDot} aria-hidden="true" />}
-                {HEADINGS[kind][x.key]} <span className={styles.count}>({x.steps.length})</span>
-              </h3>
-              {children(x.steps, x.role)}
-            </section>
-          ),
-      )}
+      {performerGroupOrder(mine).map(({ role, collapsed }) => {
+        const key = role ?? "other";
+        const list = g[key];
+        if (list.length === 0) return null;
+        const yours = mine !== null && role === mine;
+        const heading = (
+          <>
+            {role && <span className={role === "top" ? styles.redDot : styles.blueDot} aria-hidden="true" />}
+            {yours ? `Your options (${role === "top" ? "Top" : "Bottom"})` : HEADINGS[kind][key]}{" "}
+            <span className={styles.count}>({list.length})</span>
+          </>
+        );
+        if (collapsed)
+          return (
+            <details key={key} className={styles.collapsedGroup} data-performer={key} aria-label={HEADINGS[kind][key]}>
+              <summary className={styles.groupHeading}>{heading} · your opponent</summary>
+              {children(list, role)}
+            </details>
+          );
+        return (
+          <section key={key} aria-label={HEADINGS[kind][key]} data-performer={key}>
+            <h3 className={styles.groupHeading}>{heading}</h3>
+            {children(list, role)}
+          </section>
+        );
+      })}
     </div>
   );
 }

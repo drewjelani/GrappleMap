@@ -3,6 +3,7 @@ import {
   isConnectedPath,
   isTransitionId,
   redRoles,
+  roleAfter,
   type Step,
   stepFrom,
   stepPerformer,
@@ -10,14 +11,17 @@ import {
   type View,
 } from "@grapplemap/data";
 import { GrappleMapPlayer, type PlaybackClock } from "@grapplemap/player";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import styles from "../components/components.module.css";
 import { PerformerGroups } from "../components/PerformerGroups.tsx";
 import { type Playback, PlaybackControls } from "../components/PlaybackControls.tsx";
 import { PlayerFrame } from "../components/PlayerFrame.tsx";
+import { PlayingAs } from "../components/PlayingAs.tsx";
 import { useDb } from "../db.tsx";
 import { humanizeTag, moveName, positionName, roleLabel } from "../lib/names.ts";
+import { usePlayingAs, viewFor } from "../lib/playingAs.ts";
+import { rememberRecent } from "../lib/recent.ts";
 import {
   composerPath,
   formatMoveQuery,
@@ -34,6 +38,7 @@ const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce
 
 /** "What next": the moves out of the destination, each to its own move page (carrying the drill). */
 function WhatNext({ db, step, drill, view }: { db: GrappleMapDb; step: Step; drill: Step[]; view: View }) {
+  const [me] = usePlayingAs();
   const to = stepTo(db, step).position;
   const outgoing = db.position(to)?.outgoing ?? [];
   return (
@@ -45,6 +50,7 @@ function WhatNext({ db, step, drill, view }: { db: GrappleMapDb; step: Step; dri
         db={db}
         steps={outgoing}
         testId="what-next"
+        me={me && roleAfter(db, [step], me)}
         empty={<p className={page.muted}>No recorded moves from there.</p>}
       >
         {(steps) => (
@@ -70,7 +76,12 @@ export default function MovePage() {
   const [query, setQuery] = useQueryState(parseMoveQuery, formatMoveQuery);
   const clock = useRef<PlaybackClock>({ time: 0, duration: 0 }).current;
   const [playback, setPlayback] = useState<Playback>(() => ({ playing: !reducedMotion(), speed: 1, loop: true }));
+  const [me] = usePlayingAs();
   const t = isTransitionId(raw) ? db.transition(raw) : undefined;
+  const reverse = query.reverse;
+  useEffect(() => {
+    if (t) rememberRecent({ kind: "move", id: t.id, reverse });
+  }, [t, reverse]);
   if (!t) return <NotFound />;
   const step: Step = { transition: t.id, reverse: query.reverse };
   const { view } = query;
@@ -111,7 +122,7 @@ export default function MovePage() {
                 db={db}
                 transition={step.transition}
                 reverse={step.reverse}
-                view={view}
+                view={viewFor(db, { kind: "transition", transition: step.transition, reverse: step.reverse }, view, me)}
                 playing={playback.playing}
                 speed={playback.speed}
                 loop={playback.loop}
@@ -137,6 +148,7 @@ export default function MovePage() {
               <span className={page.muted}>Not marked as a top or bottom move.</span>
             )}
           </p>
+          <PlayingAs />
           <p className={page.links}>
             <Link to={composerPath({ kind: "steps", steps: [...drill, step] }, view)} className={page.primaryLink}>
               {drill.length > 0 ? `Add to drill (${drill.length + 1} moves)` : "Start a drill with this move"}
