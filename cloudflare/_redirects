@@ -8,12 +8,15 @@
 /grapplemap/legacy /grapplemap/ 301
 /grapplemap/legacy/* /grapplemap/:splat 301
 
-# App routes (React Router), including the legacy URL forms:
+# App routes (React Router), including the legacy URL forms (explorer/ now redirects, in the app,
+# to a position's Map tab):
 #   index.html?tag,-tag    composer/index.html?12,-34    explorer/index.html?600
 #   res/p123e.html         (old mkpospages position pages; the app redirects to position/<id>)
 /grapplemap/index.html /grapplemap/ 200
 /grapplemap/position/* /grapplemap/ 200
 /grapplemap/move/* /grapplemap/ 200
+/grapplemap/path /grapplemap/ 200
+/grapplemap/path/* /grapplemap/ 200
 /grapplemap/composer /grapplemap/ 200
 /grapplemap/composer/* /grapplemap/ 200
 /grapplemap/explorer /grapplemap/ 200

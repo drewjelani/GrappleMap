@@ -1,10 +1,12 @@
 // URL formats of the app's pages. Pure functions (tested in test/urls.test.ts).
 //
 // Positions and transitions are addressed by their stable ids (p_xxxxxxxx, t_xxxxxxxx):
-//   position  position/p_kmxsd9z9?v=W&m=-t_02fy2v7q  (m: a move playing inline, optional)
+//   position  position/p_kmxsd9z9?v=W&m=-t_02fy2v7q&tab=map
+//             (m: a move playing inline; tab: "in" = ways in, "map" = the graph; both optional)
 //   move      move/t_02djpsvg?rev=1&d=t_…,t_…  (rev: reversed; d: the drill so far, optional)
 //   composer  composer/?t_02djpsvg,-t_02fy2v7q   (a transition, then one reversed) or ?p_kmxsd9z9
-//   explorer  explorer/?p_kmxsd9z9,p_a33tp7j4    (explored positions, the first is the focus)
+//   explorer  explorer/?p_kmxsd9z9,p_a33tp7j4    (old explorer links: open the first position's Map tab)
+//   path      path/?from=p_kmxsd9z9&to=p_a33tp7j4 (the path finder; either may be missing)
 //   search    ?tag1,-tag2                        (include tag1, exclude tag2)
 // The state is a bare query string first (the legacy pages' format), then the app's own key=value
 // parameters: ?side_control,-top_kneeling&q=kimura&v=W&pp=2
@@ -190,10 +192,14 @@ export function formatExplorerQuery(s: ExplorerState): string {
 
 // ── position pages ────────────────────────────────────────────────────────────────────────
 
+/** The position page's tabs: moves from here (default), ways in, and the map (neighbourhood graph). */
+export type PositionTab = "moves" | "in" | "map";
+
 export interface PositionState {
   view: View;
   /** A move playing inline in the position's player (`m=`), or null. */
   move: Step | null;
+  tab: PositionTab;
 }
 
 /** A single step ("t_…" or "-t_…"), or null if it isn't one. */
@@ -208,23 +214,59 @@ function parseStep(s: string): Step | null {
 
 export function parsePositionQuery(search: string): PositionState {
   const { params } = splitQuery(search);
-  return { view: readView(params), move: parseStep(params.get("m") ?? "") };
+  const tab = params.get("tab");
+  return {
+    view: readView(params),
+    move: parseStep(params.get("m") ?? ""),
+    tab: tab === "in" || tab === "map" ? tab : "moves",
+  };
 }
 
 export function formatPositionQuery(s: PositionState): string {
   const params = new URLSearchParams();
   writeView(params, s.view);
   if (s.move) params.set("m", formatSteps([s.move]));
+  if (s.tab !== "moves") params.set("tab", s.tab);
   return joinQuery("", params);
 }
 
-export function positionQuery(view: View): string {
-  return formatPositionQuery({ view, move: null });
+export function positionQuery(view: View, tab: PositionTab = "moves"): string {
+  return formatPositionQuery({ view, move: null, tab });
 }
 
-/** The position page of a position. */
-export function positionPath(id: PositionId, view: View = DEFAULT_VIEW): string {
-  return `/position/${id}${positionQuery(view)}`;
+/** The position page of a position (optionally on a tab). */
+export function positionPath(id: PositionId, view: View = DEFAULT_VIEW, tab: PositionTab = "moves"): string {
+  return `/position/${id}${positionQuery(view, tab)}`;
+}
+
+// ── path finder ───────────────────────────────────────────────────────────────────────────
+
+export interface PathQuery {
+  from: PositionId | null;
+  to: PositionId | null;
+  view: View;
+}
+
+export function parsePathQuery(search: string): PathQuery {
+  const { params } = splitQuery(search);
+  const id = (k: string) => {
+    const v = params.get(k) ?? "";
+    return isPositionId(v) ? v : null;
+  };
+  return { from: id("from"), to: id("to"), view: readView(params) };
+}
+
+export function formatPathQuery(q: PathQuery): string {
+  const params = new URLSearchParams();
+  if (q.from) params.set("from", q.from);
+  if (q.to) params.set("to", q.to);
+  writeView(params, q.view);
+  return joinQuery("", params);
+}
+
+/** The path finder, with either end preset. */
+export function pathPath(q: Partial<PathQuery> = {}): string {
+  return `/path/${formatPathQuery({ from: q.from ?? null, to: q.to ?? null, view: q.view ?? DEFAULT_VIEW })}`;
 }
 
 // ── move pages ────────────────────────────────────────────────────────────────────────────
