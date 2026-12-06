@@ -1,15 +1,17 @@
-// Hover texts (title attributes) of position and transition cards.
+// Hover texts (title attributes) of position and move cards. No ids: those are for URLs only.
 
-import { displayName, type Position, type Transition } from "@grapplemap/data";
+import type { GrappleMapDb, Position, Step, Transition } from "@grapplemap/data";
+import { moveCaptionText, positionName } from "./names.ts";
 
-function lines(item: Position | Transition): string[] {
-  return [displayName(item), ...item.notes, ...item.references.map((r) => `ref: ${r.text}`)];
+function details(item: Position | Transition): string[] {
+  return [...item.notes, ...item.references.map((r) => `ref: ${r.text}`)];
 }
 
-export function positionTitle(p: Position): string {
-  return [...lines(p), `(${p.id})`].join("\n");
+export function positionTitle(db: GrappleMapDb, p: Position): string {
+  return [positionName(db, p.id), ...details(p)].join("\n");
 }
 
-export function transitionTitle(t: Transition, reverse = false): string {
-  return [...lines(t), `(${t.id}${reverse ? ", reversed" : ""})`].join("\n");
+export function transitionTitle(db: GrappleMapDb, s: Step): string {
+  const t = db.transition(s.transition);
+  return [moveCaptionText(db, s), ...(t ? details(t) : [])].join("\n");
 }

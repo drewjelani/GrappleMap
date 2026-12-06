@@ -1,38 +1,38 @@
 import { mirrorViewX, mirrorViewY, rotateViewLeft, rotateViewRight, type View, viewCode } from "@grapplemap/data";
 import styles from "./components.module.css";
 
-/** The legacy view buttons: rotate ↻ ↺, mirror ⇄ ⇅ (gm.js / search.js). */
-export function ViewControls({ view, onChange }: { view: View; onChange: (v: View) => void }) {
+const BUTTONS = [
+  { label: "Rotate left", glyph: "↺", apply: rotateViewLeft },
+  { label: "Rotate right", glyph: "↻", apply: rotateViewRight },
+  { label: "Mirror left/right", glyph: "⇄", apply: mirrorViewX },
+  { label: "Mirror front/back", glyph: "⇅", apply: mirrorViewY },
+] as const;
+
+/**
+ * The view buttons: rotate ↺ ↻ and mirror ⇄ ⇅ (gm.js / search.js). `compact` is the on-player
+ * overlay (buttons only); otherwise a fieldset with a legend (`label`).
+ */
+export function ViewControls({
+  view,
+  onChange,
+  compact = false,
+  label = "View",
+}: {
+  view: View;
+  onChange: (v: View) => void;
+  compact?: boolean;
+  label?: string;
+}) {
+  const buttons = BUTTONS.map((b) => (
+    <button key={b.label} type="button" title={b.label} aria-label={b.label} onClick={() => onChange(b.apply(view))}>
+      {b.glyph}
+    </button>
+  ));
+  if (compact) return <>{buttons}</>;
   return (
     <fieldset className={styles.viewControls} data-view={viewCode(view)}>
-      <legend>View</legend>
-      <button type="button" title="Rotate left" aria-label="Rotate left" onClick={() => onChange(rotateViewLeft(view))}>
-        ↻
-      </button>
-      <button
-        type="button"
-        title="Rotate right"
-        aria-label="Rotate right"
-        onClick={() => onChange(rotateViewRight(view))}
-      >
-        ↺
-      </button>
-      <button
-        type="button"
-        title="Mirror left/right"
-        aria-label="Mirror left/right"
-        onClick={() => onChange(mirrorViewX(view))}
-      >
-        ⇄
-      </button>
-      <button
-        type="button"
-        title="Mirror front/back"
-        aria-label="Mirror front/back"
-        onClick={() => onChange(mirrorViewY(view))}
-      >
-        ⇅
-      </button>
+      <legend>{label}</legend>
+      {buttons}
     </fieldset>
   );
 }

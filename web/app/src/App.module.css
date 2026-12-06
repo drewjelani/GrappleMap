@@ -24,16 +24,70 @@
     font-size: 1rem;
   }
   .navLink {
-    padding: 0 7px;
+    padding: 0 8px;
   }
 }
 
 .nav {
   display: flex;
+  align-items: center;
   gap: 2px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  margin-left: auto;
+}
+
+.more {
+  position: relative;
+}
+
+.more summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 1.2rem;
+  min-width: var(--tap);
+  justify-content: center;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more[open] summary {
+  background: var(--chip);
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 12em;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--fg);
+}
+
+.menu a:hover {
+  background: #f4f6fb;
+  text-decoration: none;
+}
+
+.menu small {
+  color: var(--muted);
 }
 
 .navLink {

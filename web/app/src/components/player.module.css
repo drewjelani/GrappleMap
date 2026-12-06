@@ -1,0 +1,116 @@
+/* A big player and its overlays (PlayerFrame). */
+
+.frame {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 70vh;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #fff;
+}
+
+/* The canvas wrapper (react-three-fiber). One finger scrolls the page on touch screens; two
+   fingers orbit (OrbitControls `touches`). OrbitControls sets an inline `touch-action: none`. */
+.frame > div:first-child {
+  /* biome-ignore lint/complexity/noImportantStyles: must beat OrbitControls' inline style */
+  touch-action: pan-y !important;
+}
+
+.legend {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  max-width: calc(100% - 12px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 85%);
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+
+.legendNote {
+  color: var(--muted);
+}
+
+.redDot,
+.blueDot {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  vertical-align: baseline;
+}
+
+.redDot {
+  background: var(--red);
+}
+
+.blueDot {
+  background: var(--blue);
+}
+
+.viewBar {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+}
+
+.viewBar button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+  font-size: 1.1rem;
+  background: rgb(255 255 255 / 90%);
+}
+
+.viewBar .reset {
+  font-size: 0.85rem;
+}
+
+@media (pointer: coarse) {
+  .viewBar button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+/* ── playback controls (move page) ── */
+
+.playback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px 0;
+}
+
+.playback button {
+  min-height: var(--tap);
+  min-width: 5.5em;
+}
+
+.scrub {
+  flex: 1 1 10em;
+  min-width: 8em;
+  min-height: var(--tap);
+}
+
+.playback label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+}
+
+.playback select {
+  min-height: 36px;
+}

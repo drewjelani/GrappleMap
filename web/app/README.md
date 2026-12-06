@@ -21,16 +21,28 @@ All URL state is in the query string. Positions and transitions are addressed by
 ids; the old index-based forms are resolved through the alias table (`legacy_index`) and
 redirected, replacing the history entry, to the id form.
 
-| Route                         | Page                                                                  | Old forms (redirected)               |
-| ----------------------------- | --------------------------------------------------------------------- | ------------------------------------ |
-| `/` (`/index.html`)           | Search: tag include/exclude with refinement counts, text, view, pages | `?tag1,-tag2` (unchanged)            |
-| `/position/p_kmxsd9z9?v=e`    | Position: player, details, incoming/outgoing transitions              | `/position/0`, `res/p0e.html`        |
-| `/composer/?t_…,-t_…`, `?p_…` | Composer: drill chains, append/prepend, play, random drill, share     | `composer/index.html?12,-34`, `?p12` |
-| `/explorer/?p_…,p_…`          | Explorer: neighbourhood graph, tap to move, player                    | `explorer/index.html?600,601`        |
-| `/editor/`                    | The wasm editor (static, not part of the app)                         |                                      |
+| Route                         | Page                                                                                     | Old forms (redirected)               |
+| ----------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------ |
+| `/` (`/index.html`)           | Search: text, tag include/exclude (behind "Filters"), thumbnail view, pages              | `?tag1,-tag2` (unchanged)            |
+| `/position/p_kmxsd9z9?v=e`    | Position: player, details, moves from here (by performer, play inline: `m=`), ways in    | `/position/0`, `res/p0e.html`        |
+| `/move/t_02djpsvg?rev=1`      | Move: animated player (play/pause, scrub, speed, loop), from → to, performer, what next   |                                      |
+| `/composer/?t_…,-t_…`, `?p_…` | "Drills" in the UI: drill chains, add moves at either end, play, random drill, share     | `composer/index.html?12,-34`, `?p12` |
+| `/explorer/?p_…,p_…`          | "Explore": neighbourhood graph, tap to move, player; starts at the last position viewed  | `explorer/index.html?600,601`        |
+| `/editor/`                    | The wasm editor (static, not part of the app; in the header's "⋯" menu)                  |                                      |
 
 Search adds `q=` (text), `v=` (view code, default `e`), `pp=`/`tp=` (1-based pages) after the
-legacy tag list: `?side_control,-top_kneeling&q=kimura&v=W&pp=2`.
+legacy tag list: `?side_control,-top_kneeling&q=kimura&v=W&pp=2`. A move page's `d=` carries the
+drill built so far ("What next" links), so "Add to drill" opens the composer with the move appended;
+drills are links only, nothing is stored. The explorer remembers the last position viewed in
+localStorage (`grapplemap:last-position`); with none, it shows a starting-position picker.
+
+## Players, colours and touch
+
+Every big player is wrapped in `PlayerFrame`: a legend (red = top, blue = bottom, the database's
+convention, see doc/json-format.md "Players"; for a sweep it says how the roles swap), the view
+buttons and "Reset view". On touch screens one finger scrolls the page and two fingers orbit
+(`GrappleMapPlayer` `touchScroll`). Moves are grouped by performer ("Top's options" /
+"Bottom's options") with `groupStepsByPerformer` from `@grapplemap/data`.
 
 ## Thumbnails
 

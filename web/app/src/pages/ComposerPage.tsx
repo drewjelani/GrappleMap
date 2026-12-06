@@ -1,10 +1,9 @@
 import {
-  displayName,
   type GrappleMapDb,
   getPosition,
-  getTransition,
   type PositionId,
   randomPath,
+  redRoles,
   type Step,
   stepFrom,
   stepTo,
@@ -12,13 +11,16 @@ import {
 import { GrappleMapPlayer } from "@grapplemap/player";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
-import { ViewControls } from "../components/ViewControls.tsx";
+import { PerformerGroups } from "../components/PerformerGroups.tsx";
+import { PlayerFrame } from "../components/PlayerFrame.tsx";
 import { useDb } from "../db.tsx";
+import { moveName, positionName } from "../lib/names.ts";
 import {
   type ComposerQuery,
   type Drill,
   formatComposerQuery,
   formatExplorerQuery,
+  movePath,
   parseComposerQuery,
   positionPath,
   resolveLegacyDrill,
@@ -39,26 +41,33 @@ function validDrill(db: GrappleMapDb, drill: Drill | null): Drill | null {
   return drill.steps.every((s) => db.transition(s.transition)) ? drill : null;
 }
 
-function Choice({
+/** An append (post: move, then where it leads) or prepend (pre: where from, then the move) choice. */
+function Choices({
   db,
-  step,
+  steps,
   kind,
-  onClick,
+  onPick,
 }: {
   db: GrappleMapDb;
-  step: Step;
+  steps: Step[];
   kind: "pre" | "post";
-  onClick: () => void;
+  onPick: (s: Step) => void;
 }) {
-  const t = displayName(getTransition(db, step.transition));
-  const n = displayName(getPosition(db, kind === "pre" ? stepFrom(db, step).position : stepTo(db, step).position));
   return (
-    <li>
-      <button type="button" className={page.choice} onClick={onClick}>
-        <span>{kind === "pre" ? n : t}</span>
-        <span className={page.choiceSub}>↳ {kind === "pre" ? t : n}</span>
-      </button>
-    </li>
+    <ul className={page.choices}>
+      {steps.map((s) => {
+        const t = moveName(db, s);
+        const n = positionName(db, kind === "pre" ? stepFrom(db, s).position : stepTo(db, s).position);
+        return (
+          <li key={`${s.transition}${s.reverse}`}>
+            <button type="button" className={page.choice} onClick={() => onPick(s)}>
+              <span>{kind === "pre" ? `from ${n}` : t}</span>
+              <span className={page.choiceSub}>{kind === "pre" ? `↳ ${t}` : `→ ${n}`}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -98,7 +107,7 @@ export default function ComposerPage() {
       window.prompt("Copy this link", window.location.href);
     }
   };
-  const nodeLink = (n: PositionId) => <Link to={positionPath(n, view)}>{displayName(getPosition(db, n))}</Link>;
+  const nodeLink = (n: PositionId) => <Link to={positionPath(n, view)}>{positionName(db, n)}</Link>;
   const explorerNodes = [
     ...new Set(
       steps.length > 0 ? steps.flatMap((s) => [stepFrom(db, s).position, stepTo(db, s).position]) : [startNode],
@@ -108,13 +117,21 @@ export default function ComposerPage() {
   return (
     <div className={page.composer} data-ready="true" data-steps={formatComposerQuery(drill).slice(1)}>
       <div className={page.composerStage}>
-        <div className={page.bigPlayer} data-testid="composer-player">
-          {steps.length > 0 ? (
-            <GrappleMapPlayer db={db} steps={steps} view={view} playing={playing} speed={speed} follow />
-          ) : (
-            <GrappleMapPlayer db={db} position={startNode} view={view} />
-          )}
-        </div>
+        <PlayerFrame
+          view={view}
+          onView={(v) => setState({ drill, legacy: null, view: v })}
+          roles={redRoles(db, steps)}
+          label={steps.length > 0 ? `Drill of ${steps.length} moves, animated` : positionName(db, startNode)}
+          testId="composer-player"
+        >
+          {(f) =>
+            steps.length > 0 ? (
+              <GrappleMapPlayer db={db} steps={steps} view={view} playing={playing} speed={speed} follow {...f} />
+            ) : (
+              <GrappleMapPlayer db={db} position={startNode} view={view} {...f} />
+            )
+          }
+        </PlayerFrame>
         <div className={page.toolbar}>
           <button
             type="button"
@@ -136,16 +153,15 @@ export default function ComposerPage() {
             />
             <output>{speed}×</output>
           </label>
-          <ViewControls view={view} onChange={(v) => setState({ drill, legacy: null, view: v })} />
         </div>
         <div className={page.toolbar}>
-          <button type="button" onClick={() => setDrill({ kind: "steps", steps: randomPath(db) })}>
-            Random drill
-          </button>
           <button type="button" onClick={share}>
             {copied ? "Link copied" : "Copy link"}
           </button>
           <Link to={`/explorer/${formatExplorerQuery({ positions: explorerNodes, view })}`}>Open in explorer</Link>
+          <button type="button" onClick={() => setDrill({ kind: "steps", steps: randomPath(db) })}>
+            Random drill
+          </button>
         </div>
       </div>
 
@@ -156,7 +172,6 @@ export default function ComposerPage() {
             <i>Start:</i> {nodeLink(startNode)}
           </li>
           {steps.map((s, i) => {
-            const t = getTransition(db, s.transition);
             const removable = (i === 0 && steps.length >= 2) || i === steps.length - 1;
             const gap = i > 0 && stepFrom(db, s).position !== stepTo(db, steps[i - 1] as Step).position;
             return (
@@ -169,11 +184,7 @@ export default function ComposerPage() {
                 )}
                 <div className={page.chainHead}>
                   <span>
-                    {i + 1}. {displayName(t)}{" "}
-                    <small className={page.muted}>
-                      {t.id}
-                      {s.reverse ? " (reversed)" : ""}
-                    </small>
+                    {i + 1}. <Link to={movePath(s, view)}>{moveName(db, s)}</Link>
                   </span>
                   {removable && (
                     <button
@@ -195,39 +206,26 @@ export default function ComposerPage() {
           })}
         </ol>
 
-        <h2 className={page.small}>Append</h2>
-        {getPosition(db, endNode).outgoing.length === 0 ? (
-          <p className={page.muted}>No transitions out of this position.</p>
-        ) : (
-          <ul className={page.choices} data-testid="post-choices">
-            {getPosition(db, endNode).outgoing.map((s) => (
-              <Choice
-                key={`${s.transition}${s.reverse}`}
-                db={db}
-                step={s}
-                kind="post"
-                onClick={() => setSteps([...steps, s], startNode)}
-              />
-            ))}
-          </ul>
-        )}
+        <h2 className={page.small}>Add a move at the end</h2>
+        <PerformerGroups
+          db={db}
+          steps={getPosition(db, endNode).outgoing}
+          testId="post-choices"
+          empty={<p className={page.muted}>No moves out of this position.</p>}
+        >
+          {(g) => <Choices db={db} steps={g} kind="post" onPick={(s) => setSteps([...steps, s], startNode)} />}
+        </PerformerGroups>
 
-        <h2 className={page.small}>Prepend</h2>
-        {getPosition(db, startNode).incoming.length === 0 ? (
-          <p className={page.muted}>No transitions into the start position.</p>
-        ) : (
-          <ul className={page.choices} data-testid="pre-choices">
-            {getPosition(db, startNode).incoming.map((s) => (
-              <Choice
-                key={`${s.transition}${s.reverse}`}
-                db={db}
-                step={s}
-                kind="pre"
-                onClick={() => setSteps([s, ...steps], startNode)}
-              />
-            ))}
-          </ul>
-        )}
+        <h2 className={page.small}>Add a move at the start</h2>
+        <PerformerGroups
+          db={db}
+          steps={getPosition(db, startNode).incoming}
+          kind="moves"
+          testId="pre-choices"
+          empty={<p className={page.muted}>No moves into the start position.</p>}
+        >
+          {(g) => <Choices db={db} steps={g} kind="pre" onPick={(s) => setSteps([s, ...steps], startNode)} />}
+        </PerformerGroups>
       </section>
     </div>
   );

@@ -5,45 +5,69 @@ import { Link } from "react-router";
 import { Thumbnail } from "../thumbs/Thumbnail.tsx";
 import styles from "./components.module.css";
 
-/** A linked thumbnail with a caption: the cards in result grids and transition lists. */
+/**
+ * A thumbnail with a caption, as one tap target: a link (`to`) or a button (`onClick`, e.g. play
+ * the move in the page's player). The cards in result grids and move lists.
+ */
 export function ThumbCard({
   db,
   target,
   view,
   to,
+  onClick,
+  active = false,
   title,
   caption,
-  footer,
+  sub,
   testId,
 }: {
   db: GrappleMapDb;
   target: FramesTarget;
   view: View;
-  to: string;
+  to?: string;
+  onClick?: () => void;
+  /** Highlighted (the move playing in the page's player). */
+  active?: boolean;
   title: string;
   caption: ReactNode;
-  footer?: ReactNode;
+  /** A second caption line ("from → to"). */
+  sub?: ReactNode;
   testId?: string;
 }) {
   const [hovered, setHovered] = useState(false);
+  const focus = { onFocus: () => setHovered(true), onBlur: () => setHovered(false) };
+  const body = (
+    <>
+      <Thumbnail db={db} target={target} view={view} hovered={hovered} />
+      <span className={styles.caption} data-caption>
+        {caption}
+      </span>
+      {sub && <span className={styles.sub}>{sub}</span>}
+    </>
+  );
   return (
     <li
-      className={styles.card}
+      className={`${styles.card} ${active ? styles.activeCard : ""}`}
       data-testid={testId}
       onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >
-      <Link
-        to={to}
-        title={title}
-        className={styles.cardLink}
-        onFocus={() => setHovered(true)}
-        onBlur={() => setHovered(false)}
-      >
-        <Thumbnail db={db} target={target} view={view} hovered={hovered} />
-        <span className={styles.caption}>{caption}</span>
-      </Link>
-      {footer && <div className={styles.cardFooter}>{footer}</div>}
+      {to !== undefined ? (
+        <Link to={to} title={title} className={styles.cardLink} {...focus}>
+          {body}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          title={title}
+          className={styles.cardButton}
+          onClick={onClick}
+          aria-pressed={active}
+          {...focus}
+        >
+          {body}
+        </button>
+      )}
     </li>
   );
 }
