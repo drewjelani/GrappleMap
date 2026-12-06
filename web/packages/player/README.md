@@ -34,9 +34,13 @@ and easing (`PLAYBACK_TIMING`).
   `transition: TransitionId` (+ `reverse?: boolean`), `position: PositionId`, or `steps: Step[]`;
   `view?: View` (default `DEFAULT_VIEW`, "e"; `view.mirror` mirrors the scene);
   `playing?` (true), `speed?` (1), `loop?` (true), `controls?` (true),
-  `follow?` (false; the camera glides after the players, for long `steps`), `className?`, `style?`.
+  `follow?` (false; the camera glides after the players, for long `steps`), `touchScroll?` (false;
+  on touch screens one finger scrolls the page and two fingers orbit/zoom), `resetKey?` (change it
+  to put the camera back), `clock?: PlaybackClock` (`{ time, duration }` in ms, shared with the
+  caller for scrubbers: read it, or set `time` to seek), `className?`, `style?`.
 - `GrappleMapPose(props)` — static pose, `frameloop="demand"` (no render loop while idle).
-  Props: `db`; `position: PositionId` or `pose: Pose`; `view?`, `controls?`, `className?`, `style?`.
+  Props: `db`; `position: PositionId` or `pose: Pose`; `view?`, `controls?`, `touchScroll?`,
+  `resetKey?`, `className?`, `style?`.
 - `GrappleMapScene(props)` — the scene without a canvas, for use inside your own `<Canvas>` or
   a drei `<View>`: `frames: readonly Pose[]`, `view?`, `playing?`, `speed?`, `loop?`,
   `controls?`, `follow?` (false), `grid?` (true), `background?: string | null` (white; null = none),

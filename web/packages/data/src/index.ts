@@ -7,5 +7,6 @@ export * from "./load.ts";
 export * from "./playback.ts";
 export * from "./pose.ts";
 export * from "./query.ts";
+export * from "./roles.ts";
 export * from "./types.ts";
 export * from "./views.ts";

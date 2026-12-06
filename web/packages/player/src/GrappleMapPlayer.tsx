@@ -9,7 +9,7 @@ import {
 } from "@grapplemap/data";
 import { Canvas } from "@react-three/fiber";
 import type { CSSProperties } from "react";
-import { GrappleMapScene } from "./GrappleMapScene.tsx";
+import { GrappleMapScene, type PlaybackClock } from "./GrappleMapScene.tsx";
 import { useGrappleMapFrames } from "./useGrappleMapFrames.ts";
 
 interface CommonProps {
@@ -18,6 +18,10 @@ interface CommonProps {
   view?: View;
   /** Orbit/zoom with mouse and touch. Default true. */
   controls?: boolean;
+  /** One finger scrolls the page on touch screens, two fingers orbit (see `GrappleMapScene`). */
+  touchScroll?: boolean;
+  /** Change to reset the camera to the view's preset. */
+  resetKey?: unknown;
   className?: string;
   style?: CSSProperties;
 }
@@ -30,6 +34,8 @@ export type GrappleMapPlayerProps = CommonProps & {
   loop?: boolean;
   /** Camera glides after the players (for long sequences); see `GrappleMapScene`. */
   follow?: boolean;
+  /** Shared playback position, for scrubbers (see `GrappleMapScene`). */
+  clock?: PlaybackClock;
 } & (
     | { transition: TransitionId; reverse?: boolean; position?: never; steps?: never }
     | { position: PositionId; transition?: never; reverse?: never; steps?: never }
@@ -59,6 +65,9 @@ export function GrappleMapPlayer(props: GrappleMapPlayerProps) {
         loop={loop}
         controls={controls}
         follow={follow}
+        touchScroll={props.touchScroll}
+        resetKey={props.resetKey}
+        clock={props.clock}
       />
     </Canvas>
   );
@@ -80,7 +89,14 @@ export function GrappleMapPose(props: GrappleMapPoseProps) {
   );
   return (
     <Canvas className={props.className} style={props.style} dpr={[1, 2]} frameloop="demand">
-      <GrappleMapScene frames={frames} view={view} playing={false} controls={controls} />
+      <GrappleMapScene
+        frames={frames}
+        view={view}
+        playing={false}
+        controls={controls}
+        touchScroll={props.touchScroll}
+        resetKey={props.resetKey}
+      />
     </Canvas>
   );
 }

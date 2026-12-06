@@ -241,7 +241,12 @@ type Pose = [player0: Vec3[], player1: Vec3[]];   // each player: 23 joints, in 
 A decoded pose is `pose[player][joint] = [x, y, z]`.
 
 - **Players**: index 0 is the red player and index 1 the blue player (`playerDefs` in
-  `src/positions.cpp`).
+  `src/positions.cpp`). By convention, in every position player 0 (red) is the **top** player
+  and player 1 (blue) the **bottom** player: the role tags (`top_kneeling`, `bottom_supine`, …)
+  and the transitions' `top`/`bottom` properties refer to them that way. A transition whose
+  endpoints differ in `swap_players` (sweeps, reversals) exchanges the roles: whoever starts on
+  top ends at the bottom of the destination. `@grapplemap/data` `roles.ts` (`stepPerformer`,
+  `stepSwapsRoles`, `redRoles`) implements this.
 - **Joints** (`joints`, the same order as the `Joint` enum in `src/players.hpp`):
   `LeftToe, RightToe, LeftHeel, RightHeel, LeftAnkle, RightAnkle, LeftKnee, RightKnee,
   LeftHip, RightHip, LeftShoulder, RightShoulder, LeftElbow, RightElbow, LeftWrist,

@@ -7,6 +7,7 @@ import {
   MAT_GRID,
   ORBIT_LIMITS,
   type Pose,
+  playbackDuration,
   poseHeadHeight,
   samplePlayback,
   smoothingFactor,
@@ -23,6 +24,7 @@ import {
   LineBasicMaterial,
   SRGBColorSpace,
   type PerspectiveCamera as ThreePerspectiveCamera,
+  TOUCH,
   Vector3,
 } from "three";
 import { FigureMesh } from "./figureMesh.ts";
@@ -50,8 +52,30 @@ export interface GrappleMapSceneProps {
    * For long sequences that wander across the mat or stand up and go down. Default false.
    */
   follow?: boolean;
+  /**
+   * Touch screens: one finger scrolls the page (`touch-action: pan-y`) instead of orbiting; two
+   * fingers rotate and zoom. Mouse orbit is unchanged. Default false (one finger orbits).
+   */
+  touchScroll?: boolean;
+  /** Change this value to put the camera back where the view puts it (a "reset view" button). */
+  resetKey?: unknown;
+  /**
+   * Playback position, shared with the caller (for scrubbers): `time` in ms at speed 1, wrapped
+   * into [0, duration] when looping and clamped to it otherwise; `duration` is set by the scene.
+   * The caller may set `time` to seek. Reset to 0 when the frames change.
+   */
+  clock?: PlaybackClock;
   children?: ReactNode;
 }
+
+/** See `GrappleMapSceneProps.clock`. */
+export interface PlaybackClock {
+  time: number;
+  duration: number;
+}
+
+// No `ONE`: OrbitControls ignores one-finger touches (the browser scrolls the page instead).
+const SCROLL_TOUCHES = { TWO: TOUCH.DOLLY_ROTATE };
 
 const legacyBackground = new Color().setRGB(...BACKGROUND_COLOR, SRGBColorSpace);
 
@@ -81,6 +105,9 @@ export function GrappleMapScene({
   background,
   makeDefaultCamera = true,
   follow = false,
+  touchScroll = false,
+  resetKey,
+  clock,
   children,
 }: GrappleMapSceneProps) {
   const first = frames[0];
@@ -94,7 +121,8 @@ export function GrappleMapScene({
   // Where the camera looks (moves with the players when following).
   const lookAt = useRef(new Vector3());
 
-  // Reset the camera when the view or the animation changes.
+  // Reset the camera when the view or the animation changes (or on request: `resetKey`).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `resetKey` only triggers the reset
   useEffect(() => {
     const cam = cameraRef.current;
     if (!cam) return;
@@ -112,20 +140,33 @@ export function GrappleMapScene({
       c.target.copy(lookAt.current);
       c.update();
     }
-  }, [camera, follow, first]);
+  }, [camera, follow, first, resetKey]);
 
-  const state = useRef({ time: 0, drawn: first ?? null });
+  // OrbitControls sets `touch-action: none` on the element it listens on when it connects.
+  useEffect(() => {
+    const el = controlsRef.current?.domElement;
+    if (touchScroll && el) el.style.touchAction = "pan-y";
+  });
+
+  const ownClock = useRef<PlaybackClock>({ time: 0, duration: 0 });
+  const time = clock ?? ownClock.current;
+  const state = useRef({ drawn: first ?? null });
   // Restart playback when the frames change.
   useEffect(() => {
-    state.current = { time: 0, drawn: frames[0] ?? null };
-  }, [frames]);
+    state.current = { drawn: frames[0] ?? null };
+    time.time = 0;
+    time.duration = playbackDuration(frames.length);
+  }, [frames, time]);
 
   useFrame((_, delta) => {
     if (!figure || frames.length === 0) return;
     const s = state.current;
     const dtMs = Math.min(delta * 1000, 200);
-    if (playing && frames.length > 1) s.time += dtMs * speed;
-    const ideal = samplePlayback(frames, s.time, { loop });
+    const total = playbackDuration(frames.length);
+    time.duration = total;
+    if (playing && frames.length > 1) time.time += dtMs * speed;
+    if (total > 0) time.time = loop ? ((time.time % total) + total) % total : Math.min(Math.max(time.time, 0), total);
+    const ideal = samplePlayback(frames, time.time, { loop });
     s.drawn = s.drawn ? lerpPose(s.drawn, ideal, smoothingFactor(dtMs)) : ideal;
     figure.update(s.drawn);
     const cam = cameraRef.current;
@@ -163,6 +204,7 @@ export function GrappleMapScene({
           maxDistance={ORBIT_LIMITS.maxDistance}
           maxPolarAngle={ORBIT_LIMITS.maxPolarAngle}
           enableDamping
+          {...(touchScroll ? { touches: SCROLL_TOUCHES } : {})}
         />
       )}
       <hemisphereLight args={[0xffffff, 0x444444, 1.2]} />
