@@ -1,96 +1,90 @@
-import {
-  getPosition,
-  parseSubstrings,
-  type SearchQuery,
-  type Step,
-  searchPositions,
-  searchTransitions,
-  type TagCondition,
-  type TagRefinement,
-  tagRefinements,
-} from "@grapplemap/data";
-import { useDeferredValue, useMemo, useState } from "react";
+import type { GrappleMapDb } from "@grapplemap/data";
+import { lazy, Suspense, useDeferredValue, useState } from "react";
+import { Link } from "react-router";
 import styles from "../components/components.module.css";
-import { Pager } from "../components/Pager.tsx";
-import { ThumbCard } from "../components/ThumbCard.tsx";
-import { ViewControls } from "../components/ViewControls.tsx";
-import { useDb } from "../db.tsx";
-import { humanizeTag, moveCaption, positionName } from "../lib/names.ts";
-import { positionTitle, transitionTitle } from "../lib/titles.ts";
-import {
-  clampPage,
-  formatSearchQuery,
-  movePath,
-  parseSearchQuery,
-  positionPath,
-  type SearchState,
-} from "../lib/urls.ts";
+import { type DbState, useDbState } from "../db.tsx";
+import { moveName, positionName, STARTING_TAGS } from "../lib/names.ts";
+import { clearRecent, type RecentItem, recentItems } from "../lib/recent.ts";
+import { formatSearchQuery, movePath, parseSearchQuery, positionPath, type SearchState } from "../lib/urls.ts";
 import { useDebouncedText } from "../lib/useDebouncedText.ts";
 import { useQueryState } from "../lib/useQueryState.ts";
 import page from "./pages.module.css";
 
-/** 20 positions + 20 transitions: a 40-thumbnail page. */
-export const PAGE_SIZE = 20;
+// The results need the database and three.js (thumbnails): a separate chunk, so the search box,
+// the starting points and the progress bar paint first.
+const SearchResults = lazy(() => import("./SearchResults.tsx"));
 
-function TagChips({
-  tags,
-  onRemove,
-  label,
-}: {
-  tags: TagCondition[];
-  onRemove: (t: TagCondition) => void;
-  label: string;
-}) {
-  if (tags.length === 0) return null;
+/** Loading the database: a progress bar (or the error). */
+export function LoadingBar({ state }: { state: DbState }) {
+  if (state.error)
+    return (
+      <p role="alert" className={page.loading}>
+        Could not load the GrappleMap database: {state.error}
+      </p>
+    );
+  const pct = state.progress === null ? null : Math.round(state.progress * 100);
   return (
-    <ul className={styles.chips} aria-label={label}>
-      {tags.map((t) => (
-        <li key={t.tag} className={styles.chip} data-tag={t.tag}>
-          {humanizeTag(t.tag)}
-          <button type="button" aria-label={`Remove ${humanizeTag(t.tag)}`} onClick={() => onRemove(t)}>
-            ×
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div className={page.loading} data-testid="loading">
+      <span>Loading positions and moves…{pct !== null && ` ${pct}%`}</span>
+      <div
+        role="progressbar"
+        aria-label="Loading the database"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct ?? undefined}
+        className={page.progress}
+      >
+        <div className={pct === null ? page.progressUnknown : page.progressBar} style={{ width: `${pct ?? 30}%` }} />
+      </div>
+    </div>
   );
 }
 
-/** A tag picker; stays visible (disabled) when no tag would narrow the results further. */
-function AddTag({
-  refinements,
-  include,
-  onAdd,
-}: {
-  refinements: TagRefinement[];
-  include: boolean;
-  onAdd: (tag: string) => void;
-}) {
+/** The positions and moves opened last (localStorage), newest first. */
+function Recent({ db }: { db: GrappleMapDb }) {
+  const [items, setItems] = useState<RecentItem[]>(recentItems);
+  const known = items.filter((x) => (x.kind === "position" ? db.position(x.id) : db.transition(x.id)));
+  if (known.length === 0) return null;
   return (
-    <select
-      aria-label={include ? "Add a required tag" : "Add an excluded tag"}
-      value=""
-      disabled={refinements.length === 0}
-      onChange={(e) => e.target.value && onAdd(e.target.value)}
-    >
-      <option value="">
-        {refinements.length === 0 ? "no other tags" : include ? "+ must have tag…" : "− must not have tag…"}
-      </option>
-      {refinements.map((r) => {
-        const p = include ? r.positionsIn : r.positionsOut;
-        const t = include ? r.transitionsIn : r.transitionsOut;
-        return (
-          <option key={r.tag} value={r.tag}>
-            {humanizeTag(r.tag)} ({p} positions, {t} moves)
-          </option>
-        );
-      })}
-    </select>
+    <section className={page.homeBlock} aria-labelledby="recent-heading" data-testid="recent">
+      <h2 id="recent-heading" className={page.small}>
+        Recent{" "}
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => {
+            clearRecent();
+            setItems([]);
+          }}
+        >
+          clear
+        </button>
+      </h2>
+      <ul className={page.recentList}>
+        {known.map((x) => (
+          <li key={`${x.kind}${x.id}${x.kind === "move" && x.reverse ? "r" : ""}`}>
+            {x.kind === "position" ? (
+              <Link to={positionPath(x.id)}>{positionName(db, x.id)}</Link>
+            ) : (
+              <Link to={movePath({ transition: x.id, reverse: x.reverse })}>
+                ▶ {moveName(db, { transition: x.id, reverse: x.reverse })}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
+/**
+ * The home page: one search box, starting-position chips (tag filters), recent positions and
+ * moves, the path finder, and the results. Everything above the results renders before the
+ * database has arrived (with a progress bar in place of the results).
+ */
 export default function SearchPage() {
-  const db = useDb();
+  const dbState = useDbState();
+  const { db } = dbState;
   const [state, setState] = useQueryState(parseSearchQuery, formatSearchQuery);
   // The text box is local state, debounced into the URL; results follow it right away (deferred,
   // so typing stays responsive).
@@ -98,22 +92,14 @@ export default function SearchPage() {
     setState({ ...state, text: t, positionPage: 0, transitionPage: 0 }),
   );
   const searchText = useDeferredValue(text);
-  const query: SearchQuery = useMemo(
-    () => ({ tags: state.tags, substrings: parseSubstrings(searchText) }),
-    [state.tags, searchText],
-  );
-  const results = useMemo(
-    () => ({ positions: searchPositions(db, query), transitions: searchTransitions(db, query) }),
-    [db, query],
-  );
-  const refinements = useMemo(() => tagRefinements(db, query, results), [db, query, results]);
-  // Tag filters are an advanced feature: collapsed unless the URL already has some.
+  // Tag filters are an advanced feature: collapsed unless the page opens with tags in the URL
+  // (the starting-point chips add tags without opening them).
   const [filtersOpen, setFiltersOpen] = useState(() => state.tags.length > 0);
 
   const update = (patch: Partial<SearchState>) => {
     // Any other change carries the text box's current (possibly not yet committed) text along.
     const current = flushText();
-    const filtersChanged = "tags" in patch || current !== state.text;
+    const filtersChanged = "tags" in patch || "text" in patch || current !== state.text;
     setState({
       ...state,
       text: current,
@@ -121,25 +107,20 @@ export default function SearchPage() {
       ...patch,
     });
   };
-  const included = state.tags.filter((t) => t.include);
-  const excluded = state.tags.filter((t) => !t.include);
-  const removeTag = (t: TagCondition) => update({ tags: state.tags.filter((x) => x !== t) });
-  const addTag = (tag: string, include: boolean) => update({ tags: [...state.tags, { tag, include }] });
   const clearAll = () => {
     setText("");
     flushText();
     setState({ ...state, tags: [], text: "", positionPage: 0, transitionPage: 0 });
   };
-
-  const pp = clampPage(state.positionPage, results.positions.length, PAGE_SIZE);
-  const tp = clampPage(state.transitionPage, results.transitions.length, PAGE_SIZE);
-  const pagePositions = results.positions.slice(pp * PAGE_SIZE, (pp + 1) * PAGE_SIZE);
-  const pageTransitions = results.transitions.slice(tp * PAGE_SIZE, (tp + 1) * PAGE_SIZE);
-  const nothing = results.positions.length === 0 && results.transitions.length === 0;
-  const filtering = state.tags.length > 0 || text.trim() !== "";
+  const chipOn = (tag: string) => state.tags.some((t) => t.tag === tag && t.include);
+  const toggleChip = (tag: string) =>
+    update({
+      tags: chipOn(tag) ? state.tags.filter((t) => t.tag !== tag) : [...state.tags, { tag, include: true }],
+    });
+  const home = state.tags.length === 0 && text.trim() === "";
 
   return (
-    <div className={page.search} data-ready="true">
+    <div className={page.search} data-shell="true">
       <div className={page.searchBox}>
         <label className={page.searchLabel} htmlFor="search-text">
           Search positions and moves
@@ -147,111 +128,58 @@ export default function SearchPage() {
         <input
           id="search-text"
           type="search"
-          placeholder="e.g. kimura, side control, darce"
+          placeholder="kimura, side control, darce…"
           value={text}
           onChange={(e) => setText(e.target.value)}
           className={page.textInput}
+          enterKeyHint="search"
         />
       </div>
 
-      <details className={page.filters} open={filtersOpen} onToggle={(e) => setFiltersOpen(e.currentTarget.open)}>
-        <summary>
-          Filters{state.tags.length > 0 && <span className={page.filterCount}> ({state.tags.length} tags)</span>}
-        </summary>
-        <div className={page.filterBody}>
-          <div className={page.filterRow}>
-            <span className={page.filterLabel}>Must have</span>
-            <TagChips tags={included} onRemove={removeTag} label="Required tags" />
-            <AddTag refinements={refinements} include onAdd={(t) => addTag(t, true)} />
-          </div>
-          <div className={page.filterRow}>
-            <span className={page.filterLabel}>Must not have</span>
-            <TagChips tags={excluded} onRemove={removeTag} label="Excluded tags" />
-            <AddTag refinements={refinements} include={false} onAdd={(t) => addTag(t, false)} />
-          </div>
-          <ViewControls view={state.view} onChange={(view) => update({ view })} label="Thumbnail view" />
-        </div>
-      </details>
+      <div className={page.startRow}>
+        <span className={page.startLabel} id="start-heading">
+          Start from
+        </span>
+        <ul className={page.startChips} aria-labelledby="start-heading" data-testid="start-chips">
+          {STARTING_TAGS.map(([tag, label]) => (
+            <li key={tag}>
+              <button type="button" aria-pressed={chipOn(tag)} data-tag={tag} onClick={() => toggleChip(tag)}>
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      {nothing && (
-        <div className={page.empty} role="status" data-testid="no-results">
-          <p>
-            No positions or moves match
-            {text.trim() !== "" && (
-              <>
-                {" "}
-                “<b>{text.trim()}</b>”
-              </>
-            )}
-            {state.tags.length > 0 && <> with these tags</>}.
-          </p>
-          <p className={page.muted}>Try fewer words, or check the spelling (the search looks for exact word parts).</p>
-          {filtering && (
-            <button type="button" onClick={clearAll}>
-              Clear search and filters
-            </button>
-          )}
+      {home && (
+        <div className={page.homeRow}>
+          {db && <Recent db={db} />}
+          <Link to="/path/" className={page.pathEntry} data-testid="path-entry">
+            <b>Find a path →</b>
+            <span className={page.muted}>From one position to another: guard to mount, turtle to back…</span>
+          </Link>
         </div>
       )}
 
-      <section aria-labelledby="positions-heading">
-        <h2 id="positions-heading">
-          Positions (<span data-testid="position-count">{results.positions.length}</span>)
-        </h2>
-        <Pager
-          label="Positions"
-          page={pp}
-          count={results.positions.length}
-          pageSize={PAGE_SIZE}
-          onChange={(positionPage) => update({ positionPage })}
-        />
-        {results.positions.length === 0 && !nothing && <p className={page.muted}>No positions match.</p>}
-        <ul className={styles.grid} data-testid="position-results">
-          {pagePositions.map((n) => (
-            <ThumbCard
-              key={n}
-              db={db}
-              target={{ kind: "position", position: n }}
-              view={state.view}
-              to={positionPath(n, state.view)}
-              title={positionTitle(db, getPosition(db, n))}
-              caption={positionName(db, n)}
-            />
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="transitions-heading">
-        <h2 id="transitions-heading">
-          Moves (<span data-testid="transition-count">{results.transitions.length}</span>)
-        </h2>
-        <Pager
-          label="Moves"
-          page={tp}
-          count={results.transitions.length}
-          pageSize={PAGE_SIZE}
-          onChange={(transitionPage) => update({ transitionPage })}
-        />
-        {results.transitions.length === 0 && !nothing && <p className={page.muted}>No moves match.</p>}
-        <ul className={styles.grid} data-testid="transition-results">
-          {pageTransitions.map((t) => {
-            const s: Step = { transition: t, reverse: false };
-            const c = moveCaption(db, s);
-            return (
-              <ThumbCard
-                key={t}
-                db={db}
-                target={{ kind: "transition", transition: t }}
-                view={state.view}
-                to={movePath(s, state.view)}
-                title={transitionTitle(db, s)}
-                caption={c.name}
-                sub={`${c.from} → ${c.to}`}
-              />
-            );
-          })}
-        </ul>
-      </section>
+      {db ? (
+        <Suspense fallback={<LoadingBar state={{ ...dbState, progress: 1 }} />}>
+          <SearchResults
+            db={db}
+            state={state}
+            text={searchText}
+            filtersOpen={filtersOpen}
+            onFiltersOpen={setFiltersOpen}
+            update={update}
+            onText={(t) => {
+              setText(t);
+              update({ text: t });
+            }}
+            clearAll={clearAll}
+          />
+        </Suspense>
+      ) : (
+        <LoadingBar state={dbState} />
+      )}
     </div>
   );
 }

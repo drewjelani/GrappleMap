@@ -279,78 +279,261 @@ a.choice:hover {
   font-size: 0.9rem;
 }
 
-/* ── explorer ── */
+/* ── home (search) ── */
 
-.explorer {
+.loading {
   display: grid;
-  gap: 12px 16px;
-  grid-template-areas: "player" "graph" "side";
+  gap: 6px;
+  margin: 16px 0;
+  color: var(--muted);
 }
 
-@media (min-width: 900px) {
-  .explorer {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-areas: "graph player" "graph side";
-    grid-template-rows: auto 1fr;
+.progress {
+  height: 6px;
+  max-width: 420px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--chip);
+}
+
+.progressBar,
+.progressUnknown {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+
+.progressUnknown {
+  animation: indeterminate 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes indeterminate {
+  from {
+    transform: translateX(-30%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressUnknown {
+    animation: none;
+  }
+}
+
+.searchBox .textInput {
+  min-height: 52px;
+  padding: 0 14px;
+  font-size: 1.1rem;
+  border: 2px solid #9fb3d9;
+  border-radius: var(--radius);
+}
+
+.startRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 4px 0 12px;
+}
+
+.startLabel {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.startChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.startChips button,
+.startChips a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--fg);
+}
+
+.startChips button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--chip);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.homeRow {
+  display: grid;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+}
+
+@media (min-width: 700px) {
+  .homeRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
   }
 }
 
-.explorerPlayer {
-  grid-area: player;
-}
-
-.explorerGraphPane {
-  grid-area: graph;
+.homeBlock {
   min-width: 0;
 }
 
-.explorerSide {
-  grid-area: side;
-  min-width: 0;
+.homeBlock h2.small {
+  margin-top: 0;
 }
 
-.graph {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 70vh;
-  min-height: 240px;
+.recentList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recentList a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.pathEntry {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
-  user-select: none;
+  color: var(--fg);
 }
 
-.node {
-  cursor: pointer;
+.pathEntry:hover {
+  border-color: #9fb3d9;
+  text-decoration: none;
 }
 
-.node:focus-visible circle,
-.node:hover circle {
-  stroke: var(--accent);
-  stroke-width: 3;
+.pathEntry span {
+  font-size: 0.9rem;
 }
 
-.nodeLabel {
-  font-size: 12px;
-  fill: #222;
-  paint-order: stroke;
-  stroke: #fff;
-  stroke-width: 3px;
+.didYouMean {
+  margin: 12px 0;
+  font-size: 1.05rem;
 }
 
-.edge {
-  cursor: pointer;
+.didYouMean button {
+  font-weight: 600;
 }
 
-.edge:hover line + line,
-.edge:focus-visible line + line {
-  stroke-width: 3.5;
+/* ── position tabs ── */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 0;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
 }
+
+.tabs button {
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tabs .tabOn {
+  border-bottom-color: var(--accent);
+  color: var(--fg);
+}
+
+/* ── drills ── */
+
+.chainNow {
+  margin: 0 -8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 8px;
+  background: var(--chip);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.chainHead .stepJump {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.chainNow .stepJump {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ── path finder ── */
+
+.pathPage {
+  display: grid;
+  gap: 8px;
+}
+
+.pathPickers {
+  display: grid;
+  gap: 8px;
+  align-items: end;
+  max-width: 900px;
+}
+
+@media (min-width: 700px) {
+  .pathPickers {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}
+
+.swap {
+  justify-self: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  font-size: 1.2rem;
+}
+
+@media (min-width: 700px) {
+  .swap {
+    transform: rotate(90deg);
+  }
+}
+
+.pathHelp p {
+  margin: 8px 0;
+}
+
+/* ── start pickers (map, drills) ── */
 
 .picker {
+  display: grid;
+  gap: 8px;
   max-width: 640px;
+}
+
+.picker p {
+  margin: 0;
 }
 
 .startList {
@@ -381,7 +564,7 @@ a.choice:hover {
   font-size: 0.85rem;
 }
 
-.explorerTitle {
-  font-size: 1.15rem;
-  margin: 12px 0 4px;
+.startChips a:hover {
+  text-decoration: none;
+  border-color: #9fb3d9;
 }
