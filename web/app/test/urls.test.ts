@@ -4,10 +4,15 @@ import {
   clampPage,
   formatComposerQuery,
   formatExplorerQuery,
+  formatMoveQuery,
+  formatPositionQuery,
   formatSearchQuery,
+  movePath,
   parseComposerQuery,
   parseExplorerQuery,
   parseLegacyPositionFile,
+  parseMoveQuery,
+  parsePositionQuery,
   parseSearchQuery,
   positionPath,
   positionQuery,
@@ -158,5 +163,35 @@ describe("position URLs", () => {
     expect(clampPage(5, 30, 20)).toBe(1);
     expect(clampPage(-1, 30, 20)).toBe(0);
     expect(clampPage(3, 0, 20)).toBe(0);
+  });
+});
+
+describe("position page URLs with an inline move", () => {
+  it("round-trips the view and the move", () => {
+    const state = { view: { heading: 0 as const, mirror: true }, move: { transition: B, reverse: true } };
+    expect(formatPositionQuery(state)).toBe(`?v=N&m=-${B}`);
+    expect(parsePositionQuery(formatPositionQuery(state))).toEqual(state);
+    expect(parsePositionQuery("?m=junk").move).toBeNull();
+    expect(parsePositionQuery("").move).toBeNull();
+  });
+});
+
+describe("move page URLs", () => {
+  it("puts the transition in the path, direction, view and drill in the query", () => {
+    expect(movePath({ transition: A, reverse: false })).toBe(`/move/${A}`);
+    expect(movePath({ transition: A, reverse: true }, { heading: 0, mirror: true })).toBe(`/move/${A}?rev=1&v=N`);
+    expect(movePath({ transition: A, reverse: false }, undefined, [{ transition: B, reverse: true }])).toBe(
+      `/move/${A}?d=-${B}`,
+    );
+  });
+  it("round-trips, ignoring a bad drill", () => {
+    const q = {
+      reverse: true,
+      view: { heading: 2 as const, mirror: false },
+      drill: [{ transition: B, reverse: false }],
+    };
+    expect(parseMoveQuery(formatMoveQuery(q))).toEqual(q);
+    expect(parseMoveQuery("?d=nope").drill).toEqual([]);
+    expect(parseMoveQuery("").reverse).toBe(false);
   });
 });

@@ -1,7 +1,8 @@
 // URL formats of the app's pages. Pure functions (tested in test/urls.test.ts).
 //
 // Positions and transitions are addressed by their stable ids (p_xxxxxxxx, t_xxxxxxxx):
-//   position  position/p_kmxsd9z9?v=W
+//   position  position/p_kmxsd9z9?v=W&m=-t_02fy2v7q  (m: a move playing inline, optional)
+//   move      move/t_02djpsvg?rev=1&d=t_…,t_…  (rev: reversed; d: the drill so far, optional)
 //   composer  composer/?t_02djpsvg,-t_02fy2v7q   (a transition, then one reversed) or ?p_kmxsd9z9
 //   explorer  explorer/?p_kmxsd9z9,p_a33tp7j4    (explored positions, the first is the focus)
 //   search    ?tag1,-tag2                        (include tag1, exclude tag2)
@@ -189,15 +190,79 @@ export function formatExplorerQuery(s: ExplorerState): string {
 
 // ── position pages ────────────────────────────────────────────────────────────────────────
 
-export function positionQuery(view: View): string {
+export interface PositionState {
+  view: View;
+  /** A move playing inline in the position's player (`m=`), or null. */
+  move: Step | null;
+}
+
+/** A single step ("t_…" or "-t_…"), or null if it isn't one. */
+function parseStep(s: string): Step | null {
+  try {
+    const steps = parseSteps(s);
+    return steps.length === 1 ? (steps[0] as Step) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function parsePositionQuery(search: string): PositionState {
+  const { params } = splitQuery(search);
+  return { view: readView(params), move: parseStep(params.get("m") ?? "") };
+}
+
+export function formatPositionQuery(s: PositionState): string {
   const params = new URLSearchParams();
-  writeView(params, view);
+  writeView(params, s.view);
+  if (s.move) params.set("m", formatSteps([s.move]));
   return joinQuery("", params);
+}
+
+export function positionQuery(view: View): string {
+  return formatPositionQuery({ view, move: null });
 }
 
 /** The position page of a position. */
 export function positionPath(id: PositionId, view: View = DEFAULT_VIEW): string {
   return `/position/${id}${positionQuery(view)}`;
+}
+
+// ── move pages ────────────────────────────────────────────────────────────────────────────
+
+export interface MoveQuery {
+  reverse: boolean;
+  view: View;
+  /** The drill this move would be added to ("Add to drill"); [] if none. */
+  drill: Step[];
+}
+
+export function parseMoveQuery(search: string): MoveQuery {
+  const { params } = splitQuery(search);
+  let drill: Step[] = [];
+  try {
+    drill = parseSteps(params.get("d") ?? "");
+  } catch {
+    drill = [];
+  }
+  return { reverse: params.get("rev") === "1", view: readView(params), drill };
+}
+
+export function formatMoveQuery(q: MoveQuery): string {
+  const params = new URLSearchParams();
+  if (q.reverse) params.set("rev", "1");
+  writeView(params, q.view);
+  if (q.drill.length > 0) params.set("d", formatSteps(q.drill));
+  return joinQuery("", params).replace(/%2C/gi, ",");
+}
+
+/** The move page of a step, optionally carrying the drill it would be added to. */
+export function movePath(step: Step, view: View = DEFAULT_VIEW, drill: readonly Step[] = []): string {
+  return `/move/${step.transition}${formatMoveQuery({ reverse: step.reverse, view, drill: [...drill] })}`;
+}
+
+/** The drills page (composer) for a drill. */
+export function composerPath(drill: Drill, view: View = DEFAULT_VIEW): string {
+  return `/composer/${formatComposerQuery(drill, view)}`;
 }
 
 /** A legacy mkpospages file name ("p123e.html", "p7W.html") → legacy index and view; null if not one. */
