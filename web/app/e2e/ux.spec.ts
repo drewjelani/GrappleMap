@@ -93,29 +93,30 @@ test("move page: a reversed step and an unknown id", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
 });
 
-test("explorer never starts at random: a picker, then the last position viewed", async ({ page }) => {
+test("old explorer links: a picker, then the last position viewed, on its Map tab", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto("explorer/");
   await ready(page);
   await expect(page.getByTestId("explorer-picker")).toBeVisible();
   await expect(page).toHaveURL(/\/explorer\/$/);
   await page.getByTestId("explorer-picker").getByRole("link").first().click();
-  await expect(page.locator("[data-focus]")).toBeVisible();
-  await expect(page.getByText("Tap a dot to move there")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/position/p_${ID}\\?tab=map$`));
+  await expect(page.getByText("Tap a dot to go there")).toBeVisible();
 
   await page.goto(`position/${pid(5)}`);
   await ready(page);
   await page.goto("explorer/");
-  await expect(page.locator("[data-focus]")).toHaveAttribute("data-focus", pid(5));
+  await expect(page).toHaveURL(new RegExp(`/position/${pid(5)}\\?tab=map$`));
+  await expect(page.getByTestId("map-graph").locator("[aria-current]")).toHaveAttribute("data-node", pid(5));
   expect(errors).toEqual([]);
 });
 
-test("explorer: a position without moves out says so and offers the ways in", async ({ page }) => {
+test("map: a position without moves out says so", async ({ page }) => {
   const dead = json.positions.find((p) => p.outgoing.length === 0 && p.name !== null);
   test.skip(!dead, "every named position has moves out");
   await page.goto(`explorer/?${dead?.id}`);
   await ready(page);
-  await expect(page.getByTestId("explorer-moves-empty")).toContainText("No recorded moves from here");
+  await expect(page.getByTestId("map-dead-end")).toContainText("No recorded moves from here");
 });
 
 test("search: empty state keeps the filters and clears them", async ({ page }) => {
@@ -131,11 +132,12 @@ test("search: empty state keeps the filters and clears them", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test("nav: Search, Explore, Drills and a menu with the editor; no horizontal overflow", async ({ page }) => {
+test("nav: Search, Paths, Drills and a menu with the editor; no horizontal overflow", async ({ page }) => {
   await page.goto("./");
   await ready(page);
   const nav = page.getByRole("navigation", { name: "Main" });
-  for (const name of ["Search", "Explore", "Drills"]) await expect(nav.getByRole("link", { name })).toBeInViewport();
+  for (const name of ["Search", "Paths", "Drills"]) await expect(nav.getByRole("link", { name })).toBeInViewport();
+  await expect(nav.getByRole("link", { name: "Explore" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Editor" })).not.toBeVisible();
   const width = await page.evaluate(() => window.innerWidth);
   const overflow = await page.evaluate(() => ({

@@ -113,10 +113,12 @@ test("URL updates keep the /grapplemap/ form on every page", async ({ page }) =>
   await page.getByTestId("post-choices").getByRole("button").first().click();
   await expect(page).toHaveURL(new RegExp(`/grapplemap/composer/\\?-?t_${ID}&v=n$`));
 
+  // The old explorer lands on the position's Map tab.
   await page.goto(`explorer/?${pid(0)}`);
   await ready(page);
+  await expect(page).toHaveURL(new RegExp(`/grapplemap/position/${pid(0)}\\?tab=map$`));
   await page.getByRole("button", { name: "Rotate left" }).click();
-  await expect(page).toHaveURL(new RegExp(`/grapplemap/explorer/\\?${pid(0)}&v=n$`));
+  await expect(page).toHaveURL(new RegExp(`/grapplemap/position/${pid(0)}\\?v=n&tab=map$`));
 
   // Header links and the brand link go to /grapplemap/ (with the slash).
   await page.getByRole("link", { name: "Search", exact: true }).click();
@@ -181,8 +183,8 @@ test("old index-based URLs redirect (replace) to id URLs", async ({ page }) => {
     ["res/p12N.html", new RegExp(`/position/${pid(12)}\\?v=N$`)],
     ["composer/?12,-34", new RegExp(`/composer/\\?${tid(12)},-${tid(34)}$`)],
     ["composer/index.html?p3&v=n", new RegExp(`/composer/index\\.html\\?${pid(3)}&v=n$`)],
-    ["explorer/?600,601", new RegExp(`/explorer/\\?${pid(600)},${pid(601)}$`)],
-    ["explorer/index.html?0", new RegExp(`/explorer/index\\.html\\?${pid(0)}$`)],
+    ["explorer/?600,601", new RegExp(`/position/${pid(600)}\\?tab=map$`)],
+    ["explorer/index.html?0", new RegExp(`/position/${pid(0)}\\?tab=map$`)],
   ];
   for (const [from, to] of cases) {
     await page.goto("./"); // a page to go back to
@@ -225,11 +227,12 @@ test("composer: build a drill, it plays, the URL round-trips", async ({ page }) 
     await expect(page.getByTestId("drill-chain").locator("li")).toHaveCount(3);
   }
 
-  // Removing the last step and a random drill both update the URL.
+  // Removing the last step updates the URL; "New drill" goes back to the start options.
   await page.getByRole("button", { name: "Remove step 2" }).click();
   await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-steps", steps);
-  await page.getByRole("button", { name: "Random drill" }).click();
-  await expect(page).toHaveURL(new RegExp(`composer/index\\.html\\?-?t_${ID}(,-?t_${ID})*$`));
+  await page.getByRole("link", { name: "New drill" }).click();
+  await expect(page).toHaveURL(/composer\/$/);
+  await expect(page.getByTestId("drill-start")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -240,33 +243,62 @@ test("composer keeps old disconnected drills (legacy example drills) and flags t
   await expect(page.getByRole("note")).toContainText("Gap");
 });
 
-test("composer without a query starts a random drill", async ({ page }) => {
+test("composer without a query offers start options, no random drill; Surprise me makes one", async ({ page }) => {
+  const errors = collectErrors(page);
   await page.goto("composer/");
   await ready(page);
-  await expect(page).toHaveURL(new RegExp(`composer/\\?-?t_${ID}`));
+  await expect(page.getByTestId("drill-start")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/composer\/$/);
+  await expect(page.getByTestId("composer-player")).toHaveCount(0);
+  // A common starting position…
+  await page.getByRole("list", { name: "Common starting positions" }).getByRole("link").first().click();
+  await expect(page).toHaveURL(new RegExp(`composer/\\?p_${ID}$`));
+  await expect(page.getByTestId("drill-chain")).toContainText("Start:");
+  // …the picker…
+  await page.goto("composer/");
+  await ready(page);
+  await page.getByLabel("Start from a position").fill("mount");
+  await page.getByRole("option").first().click();
+  await expect(page).toHaveURL(new RegExp(`composer/\\?p_${ID}$`));
+  // …or a random drill, on request.
+  await page.goto("composer/");
+  await ready(page);
+  await page.getByTestId("surprise-me").click();
+  await expect(page).toHaveURL(new RegExp(`composer/\\?-?t_${ID}(,-?t_${ID})+$`));
+  expect(errors).toEqual([]);
 });
 
-test("explorer: graph, tap to navigate", async ({ page }) => {
+test("position Map tab: graph, tap a dot to go there (animating the move), Back returns", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto(`explorer/index.html?${pid(0)}`);
+  await page.goto(`position/${pid(0)}`);
   await ready(page);
-  const graph = page.getByTestId("explorer-graph");
+  await page.getByRole("tab", { name: "Map" }).click();
+  await expect(page).toHaveURL(new RegExp(`position/${pid(0)}\\?tab=map$`));
+  await expect(page.getByRole("tab", { name: "Map" })).toHaveAttribute("aria-selected", "true");
+  const graph = page.getByTestId("map-graph");
   await expect(graph.locator("[data-node]").first()).toBeVisible();
   expect(await graph.locator("[data-node]").count()).toBeGreaterThan(3);
-  await expect(page.locator("[data-focus]")).toHaveAttribute("data-focus", pid(0));
-  await expectFigures(page.getByTestId("explorer-player").locator("canvas"));
+  await expect(graph.locator("[aria-current]")).toHaveAttribute("data-node", pid(0));
 
-  const target = graph.locator("[data-node]:not([aria-current])").first();
-  const id = await target.getAttribute("data-node");
-  await target.locator("circle").click();
-  await expect(page.locator("[data-focus]")).toHaveAttribute("data-focus", id ?? "");
-  await expect(page).toHaveURL(new RegExp(`explorer/index\\.html\\?${id},${pid(0)}$`));
+  // A neighbour reached by a move from here: go there, playing that move, still on the Map tab.
+  const out = json.positions[0]?.outgoing[0] as { transition: string; reverse: boolean };
+  const t = json.transitions.find((x) => x.id === out.transition) as unknown as {
+    from: { position: string };
+    to: { position: string };
+  };
+  const next = out.reverse ? t.from.position : t.to.position;
+  await graph.locator(`[data-node="${next}"] circle`).click();
+  await expect(page).toHaveURL(new RegExp(`position/${next}\\?m=-?t_${ID}&tab=map$`));
+  await expect(page.getByTestId("now-playing")).toBeVisible();
+  await expect(page.getByTestId("map-graph").locator("[aria-current]")).toHaveAttribute("data-node", next);
+  await expectFigures(page.getByTestId("position-player").locator("canvas"));
   await page.goBack();
-  await expect(page.locator("[data-focus]")).toHaveAttribute("data-focus", pid(0));
+  await expect(page).toHaveURL(new RegExp(`position/${pid(0)}\\?tab=map$`));
 
-  // The moves list works too (touch-friendly alternative to the graph).
-  await page.getByTestId("explorer-moves").getByRole("button").first().click();
-  await expect(page.locator("[data-focus]")).not.toHaveAttribute("data-focus", pid(0));
+  // Tapping a line plays that move here.
+  await page.getByTestId("map-graph").locator(`[data-transition="${out.transition}"]`).dispatchEvent("click");
+  await expect(page).toHaveURL(new RegExp(`position/${pid(0)}\\?m=${out.transition}&tab=map$`));
   expect(errors).toEqual([]);
 });
 

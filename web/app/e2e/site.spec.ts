@@ -67,9 +67,10 @@ test("legacy/ URLs redirect into the app", async ({ request, page }) => {
     const loc = new URL(r.headers().location ?? "", "http://x/");
     expect(loc.pathname + loc.search, from).toBe(to);
   }
-  // …and the app then resolves the legacy index form to ids.
+  // …and the app then resolves the legacy index form to ids (the explorer is a position's Map tab now).
   await page.goto("legacy/explorer/index.html?0");
-  await expect(page.locator("[data-focus]")).toHaveAttribute("data-focus", pid(0), { timeout: 30_000 });
+  await expect(page).toHaveURL(new RegExp(`/grapplemap/position/${pid(0)}\\?tab=map$`), { timeout: 30_000 });
+  await expect(page.getByTestId("map-graph")).toBeVisible();
   // Pages that have no app equivalent end up as real 404s.
   expect((await request.get("legacy/example-drills.html")).status()).toBe(404);
   expect((await request.get("legacy/gm.js")).status()).toBe(404);
@@ -85,6 +86,9 @@ test("missing assets are real 404s, app routes are not; no v1 export", async ({ 
     `move/${json.transitions[0]?.id}?rev=1`,
     "composer/?12",
     "explorer/?600",
+    "path",
+    "path/",
+    `path/?from=${pid(0)}&to=${pid(3)}`,
     "index.html?side_control",
     "res/p3W.html",
   ]) {
@@ -92,6 +96,14 @@ test("missing assets are real 404s, app routes are not; no v1 export", async ({ 
     expect(r.status(), p).toBe(200);
     expect(await r.text(), p).toContain('<div id="root">');
   }
+});
+
+test("the path finder is an app route: a deep link opens with both ends filled in", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(`path/?from=${pid(0)}&to=${pid(259)}`);
+  await expect(page.locator("[data-result]")).toHaveAttribute("data-result", "found", { timeout: 30_000 });
+  await expect(page.getByTestId("path-steps").locator("li").first()).toContainText("Start:");
+  expect(errors).toEqual([]);
 });
 
 test("old position-page links (res/p<n><view>.html) open the app's position page", async ({ page }) => {

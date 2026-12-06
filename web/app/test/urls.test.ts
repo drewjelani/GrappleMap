@@ -5,6 +5,7 @@ import {
   formatComposerQuery,
   formatExplorerQuery,
   formatMoveQuery,
+  formatPathQuery,
   formatPositionQuery,
   formatSearchQuery,
   movePath,
@@ -12,8 +13,10 @@ import {
   parseExplorerQuery,
   parseLegacyPositionFile,
   parseMoveQuery,
+  parsePathQuery,
   parsePositionQuery,
   parseSearchQuery,
+  pathPath,
   positionPath,
   positionQuery,
   resolveLegacyDrill,
@@ -166,13 +169,40 @@ describe("position URLs", () => {
   });
 });
 
-describe("position page URLs with an inline move", () => {
+describe("position page URLs with an inline move and a tab", () => {
   it("round-trips the view and the move", () => {
-    const state = { view: { heading: 0 as const, mirror: true }, move: { transition: B, reverse: true } };
+    const state = {
+      view: { heading: 0 as const, mirror: true },
+      move: { transition: B, reverse: true },
+      tab: "moves" as const,
+    };
     expect(formatPositionQuery(state)).toBe(`?v=N&m=-${B}`);
     expect(parsePositionQuery(formatPositionQuery(state))).toEqual(state);
     expect(parsePositionQuery("?m=junk").move).toBeNull();
     expect(parsePositionQuery("").move).toBeNull();
+  });
+  it("keeps the tab in the query (default: moves from here)", () => {
+    const map = { view: { heading: 1 as const, mirror: false }, move: null, tab: "map" as const };
+    expect(formatPositionQuery(map)).toBe("?tab=map");
+    expect(parsePositionQuery("?tab=map")).toEqual(map);
+    expect(parsePositionQuery("?tab=in").tab).toBe("in");
+    expect(parsePositionQuery("?tab=junk").tab).toBe("moves");
+    expect(positionPath("p_kmxsd9z9", undefined, "map")).toBe("/position/p_kmxsd9z9?tab=map");
+  });
+});
+
+const PA = "p_kmxsd9z9";
+const PB = "p_a33tp7j4";
+
+describe("path finder URLs", () => {
+  it("round-trips from, to and the view; drops junk", () => {
+    const q = { from: PA, to: PB, view: { heading: 3 as const, mirror: false } };
+    expect(formatPathQuery(q)).toBe(`?from=${PA}&to=${PB}&v=w`);
+    expect(parsePathQuery(formatPathQuery(q))).toEqual(q);
+    expect(parsePathQuery("?from=nope&to=p_1").from).toBeNull();
+    expect(parsePathQuery("?from=nope&to=p_1").to).toBeNull();
+    expect(pathPath()).toBe("/path/");
+    expect(pathPath({ to: PB })).toBe(`/path/?to=${PB}`);
   });
 });
 
