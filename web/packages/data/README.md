@@ -113,6 +113,9 @@ Decoded coordinates are computed from integer millimetres, so they are exact mul
   something while frames load
 - `samplePlayback(keyframes, ms, { loop = true, timing? }): Pose`, `playbackDuration(count)`,
   `playbackProgress(count, ms)`, `smoothingFactor(dtMs)`, `doubleFrames(frames)`, `PLAYBACK_TIMING`
+- `stepKeyframeStarts(db, steps): { starts, count }` (where each step of a sequence starts in its
+  `playbackFrames`) and `keyframeTime(index)` (the inverse of `playbackProgress`): highlight and
+  seek to the current step of a drill
 
 Legacy timing (`src/composer.js`): non-detailed transitions get midpoints inserted, then 100 ms
 per keyframe (so ~200 ms per stored keyframe, 100 ms for detailed ones), 500 ms hold at the
@@ -125,6 +128,8 @@ start, 600 ms at the end, and the drawn pose eases 20% per 60 Hz frame toward th
 - `rotateViewLeft/Right(v)`, `mirrorViewX(v)` (⇄), `mirrorViewY(v)` (⇅), `applyViewToPose(pose, v)`
 - `viewCamera(v, headHeight): { position, target, fov, near, far }` (src/images.cpp framing),
   `framesHeadHeight(frames)`, `VIEW_CAMERA`, `ORBIT_LIMITS`
+- `nearestHeading(pose, player)` — the heading that puts that player (0 red, 1 blue) nearest the
+  viewer ("I'm playing Top/Bottom")
 
 Coordinates are used as-is in a right-handed y-up world, like the C++ renderer and thumbnails.
 The legacy Babylon pages are left-handed and therefore show everything mirrored.
@@ -145,6 +150,17 @@ The legacy Babylon pages are left-handed and therefore show everything mirrored.
   split the results), `searchText(item)` (what substrings match: name, tags, properties,
   references, notes), `parseTagQuery("a,-b")`, `formatTagQuery(tags)`, `parseSubstrings(input)`
 - `displayName(item, separator = " ")` — the name lines joined (the id for unnamed positions)
+
+### Ranked search (`search.ts`)
+
+- `rankedSearch(db, { text?, tags? }): { positions, transitions }` — the search box: every query
+  word (stopwords such as "from", "the", "to" dropped: `queryWords`, `STOPWORDS`) must match the
+  name, the (effective) tags or, last, the other text; ranked name word > name prefix > inside the
+  name > tag > typo > other text (`MATCH_SCORE`), whole phrase in the name first, shorter names
+  on ties. Words that start no name or tag word may be 1 edit off (5–7 letters) or 2 (8+):
+  "triangel" finds triangles (`editDistance`, `typoAllowance`)
+- `suggestCorrection(db, text)` — "Did you mean" ("triangel" → "triangle"), or null
+- `searchNamedPositions(db, text, limit = 8)` — named positions, best first (pickers)
 
 ## Tests
 

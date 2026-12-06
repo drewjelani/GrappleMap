@@ -7,7 +7,7 @@
 // engine, so those pages show every position mirrored relative to this.
 
 import { mirrorPose, poseHeadHeight } from "./pose.ts";
-import type { Pose, Vec3 } from "./types.ts";
+import { Joint, type Pose, type Vec3 } from "./types.ts";
 
 /** Camera heading: 0 = N, 1 = E, 2 = S, 3 = W (src/headings.hpp). */
 export type Heading = 0 | 1 | 2 | 3;
@@ -106,6 +106,28 @@ export function viewCamera(v: Readonly<View>, headHeight: number): CameraPreset 
     near: VIEW_CAMERA.near,
     far: VIEW_CAMERA.far,
   };
+}
+
+/**
+ * The camera heading that puts `player` (0 = red, 1 = blue) nearest the viewer, compared with the
+ * other player, for a pose as shown (centred, see `viewCamera`; mirror it first for a mirrored
+ * view). Used so that "you" are in front ("I'm playing Top/Bottom"). Ties go to the lower heading.
+ */
+export function nearestHeading(pose: Readonly<Pose>, player: 0 | 1): Heading {
+  const core = (p: 0 | 1) => pose[p][Joint.Core] as Vec3;
+  const dist = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const head = poseHeadHeight(pose);
+  let best: Heading = 0;
+  let bestScore = Number.NEGATIVE_INFINITY;
+  for (const h of [0, 1, 2, 3] as const) {
+    const cam = viewCamera({ heading: h, mirror: false }, head).position;
+    const score = dist(cam, core(player === 0 ? 1 : 0)) - dist(cam, core(player));
+    if (score > bestScore + 1e-9) {
+      best = h;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 /** Highest head over a set of poses (at least 0.8 m), for framing an animation. */

@@ -172,6 +172,28 @@ describe("createDb / loadGrappleMap: lazy frames", () => {
     expect(() => parseFramesFile({ ...framesFile, frames: [] }, { id: T0, frame_count: 2 })).toThrow(/2 frames/);
   });
 
+  it("reports the index's progress while streaming it", async () => {
+    const bytes = new TextEncoder().encode(JSON.stringify(fixture()));
+    const half = Math.floor(bytes.length / 2);
+    const fake: typeof fetch = async () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            c.enqueue(bytes.slice(0, half));
+            c.enqueue(bytes.slice(half));
+            c.close();
+          },
+        }),
+      );
+    const seen: number[] = [];
+    const d = await loadGrappleMap("https://example.invalid/x/index.json", {
+      fetch: fake,
+      onProgress: (n) => seen.push(n),
+    });
+    expect(seen).toEqual([half, bytes.length]);
+    expect(d.position(A)?.name).toBe("start");
+  });
+
   it("index load errors surface", async () => {
     const missing: typeof fetch = async () => new Response("", { status: 404 });
     await expect(loadGrappleMap("https://example.invalid/x/index.json", { fetch: missing })).rejects.toThrow(/404/);

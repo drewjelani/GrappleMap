@@ -289,6 +289,26 @@ export interface LoadOptions {
   fetch?: typeof fetch;
   /** Aborts loading the index (frame loads are shared and not aborted). */
   signal?: AbortSignal;
+  /** Called as index.json arrives, with the (decoded) bytes received so far. */
+  onProgress?: (bytes: number) => void;
+}
+
+/** A response body as text, reporting the bytes received so far. */
+async function readText(res: Response, onProgress: (bytes: number) => void): Promise<string> {
+  if (!res.body) return res.text();
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  const parts: string[] = [];
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    parts.push(decoder.decode(value, { stream: true }));
+    onProgress(bytes);
+  }
+  parts.push(decoder.decode());
+  return parts.join("");
 }
 
 /** URL of a transition's frames file (`frames.path` resolved against the index URL). */
@@ -306,7 +326,8 @@ export async function loadGrappleMap(indexUrl: string | URL, options: LoadOption
   const base = new URL(indexUrl, doc?.baseURI);
   const res = await f(base, options.signal ? { signal: options.signal } : undefined);
   if (!res.ok) throw new Error(`Failed to load ${base}: HTTP ${res.status}`);
-  const index = parseGrappleMapIndex(await res.json());
+  const onProgress = options.onProgress;
+  const index = parseGrappleMapIndex(onProgress ? JSON.parse(await readText(res, onProgress)) : await res.json());
   return createDb(index, async (t) => {
     const url = framesUrl(base, index.frames.path, t);
     const r = await f(url);

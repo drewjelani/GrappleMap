@@ -135,6 +135,32 @@ export function playbackPreview(
   return options.mirror ? mirrorPose(pose) : pose;
 }
 
+/**
+ * Where each step starts in `playbackFrames` of a sequence (keyframe indices, densified the same
+ * way), and the total keyframe count: step i spans keyframes starts[i] … starts[i + 1] (the
+ * shared join frame belongs to both). For highlighting and seeking to the current step.
+ */
+export function stepKeyframeStarts(
+  db: GrappleMapDb,
+  steps: readonly Step[],
+  options: Pick<PlaybackFramesOptions, "densify"> = {},
+): { starts: number[]; count: number } {
+  const densify = options.densify ?? true;
+  const starts: number[] = [];
+  let at = 0;
+  for (const s of steps) {
+    const t = getTransition(db, s.transition);
+    starts.push(at);
+    at += (densify && !t.detailed ? t.frame_count * 2 - 1 : t.frame_count) - 1;
+  }
+  return { starts, count: steps.length === 0 ? 0 : at + 1 };
+}
+
+/** Time (ms at speed 1) at which keyframe `index` is reached in playback (the inverse of `playbackProgress`). */
+export function keyframeTime(index: number, timing: PlaybackTiming = PLAYBACK_TIMING): number {
+  return timing.holdStartMs + index * timing.msPerKeyframe;
+}
+
 /** Total loop length in ms for `count` keyframes at speed 1. */
 export function playbackDuration(count: number, timing: PlaybackTiming = PLAYBACK_TIMING): number {
   if (count <= 1) return 0;

@@ -64,3 +64,39 @@ export function redRoles(db: GrappleMapDb, steps: readonly Step[]): Role[] {
   }
   return roles;
 }
+
+/**
+ * The role someone has after a sequence of steps, given their role at its start: it changes with
+ * every step that swaps the roles (a bottom player who sweeps ends on top).
+ */
+export function roleAfter(db: GrappleMapDb, steps: readonly Step[], start: Role): Role {
+  let r = start;
+  for (const s of steps) if (stepSwapsRoles(db, s)) r = otherRole(r);
+  return r;
+}
+
+export interface PerformerGroupSlot {
+  /** Whose moves: a role, or null for moves with no performer. */
+  role: Role | null;
+  /** Shown collapsed: the opponent's moves when the user plays a side. */
+  collapsed: boolean;
+}
+
+/**
+ * The order of the performer groups in a move list: Top's, Bottom's, then the rest; for someone
+ * playing a side ("I'm playing Top/Bottom"), their own moves first and the opponent's last and
+ * collapsed (moves without a performer stay open: they may be anyone's).
+ */
+export function performerGroupOrder(me: Role | null): PerformerGroupSlot[] {
+  if (me === null)
+    return [
+      { role: "top", collapsed: false },
+      { role: "bottom", collapsed: false },
+      { role: null, collapsed: false },
+    ];
+  return [
+    { role: me, collapsed: false },
+    { role: null, collapsed: false },
+    { role: otherRole(me), collapsed: true },
+  ];
+}
