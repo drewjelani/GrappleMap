@@ -82,6 +82,7 @@ test("missing assets are real 404s, app routes are not; no v1 export", async ({ 
   for (const p of [
     `position/${pid(3)}`,
     "position/3",
+    `move/${json.transitions[0]?.id}?rev=1`,
     "composer/?12",
     "explorer/?600",
     "index.html?side_control",
