@@ -1,21 +1,26 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router";
 import styles from "./App.module.css";
 import { ScrollManager } from "./components/ScrollManager.tsx";
-import { DbProvider } from "./db.tsx";
-import { ThumbnailCanvas } from "./thumbs/ThumbnailCanvas.tsx";
+import { DbProvider, type DbState, RequireDb } from "./db.tsx";
+import SearchPage, { LoadingBar } from "./pages/SearchPage.tsx";
 
+// The search page (the landing page) is in the main chunk and paints before the database and
+// three.js arrive; everything else, including the shared thumbnail canvas, loads lazily.
 const pages = {
-  search: () => import("./pages/SearchPage.tsx"),
+  results: () => import("./pages/SearchResults.tsx"),
+  thumbs: () => import("./thumbs/ThumbnailCanvas.tsx"),
   position: () => import("./pages/PositionPage.tsx"),
   move: () => import("./pages/MovePage.tsx"),
   composer: () => import("./pages/ComposerPage.tsx"),
+  path: () => import("./pages/PathPage.tsx"),
   explorer: () => import("./pages/ExplorerPage.tsx"),
 };
-const SearchPage = lazy(pages.search);
+const ThumbnailCanvas = lazy(async () => ({ default: (await pages.thumbs()).ThumbnailCanvas }));
 const PositionPage = lazy(pages.position);
 const MovePage = lazy(pages.move);
 const ComposerPage = lazy(pages.composer);
+const PathPage = lazy(pages.path);
 const ExplorerPage = lazy(pages.explorer);
 const LegacyPositionRedirect = lazy(() => import("./pages/LegacyPositionRedirect.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
@@ -70,8 +75,8 @@ function Header() {
         <NavLink to="/" end className={nav}>
           Search
         </NavLink>
-        <NavLink to="/explorer/" className={nav}>
-          Explore
+        <NavLink to="/path/" className={nav}>
+          Paths
         </NavLink>
         <NavLink to="/composer/" className={nav}>
           Drills
@@ -82,18 +87,17 @@ function Header() {
   );
 }
 
-function Loading({ error }: { error: string | null }) {
-  if (error)
-    return (
-      <p role="alert" className={styles.status}>
-        Could not load the GrappleMap database: {error}
-      </p>
-    );
+function Loading() {
   return (
     <p className={styles.status} aria-busy="true">
-      Loading positions and transitions…
+      Loading…
     </p>
   );
+}
+
+/** A page that needs the database: the progress bar until it has arrived. */
+function Data({ children }: { children: ReactNode }) {
+  return <RequireDb fallback={(s: DbState) => <LoadingBar state={s} />}>{children}</RequireDb>;
 }
 
 export function App() {
@@ -106,19 +110,65 @@ export function App() {
     <>
       <ScrollManager />
       <Header />
-      <ThumbnailCanvas />
+      <Suspense fallback={null}>
+        <ThumbnailCanvas />
+      </Suspense>
       <main className={styles.main}>
-        <DbProvider fallback={(error) => <Loading error={error} />}>
-          <Suspense fallback={<Loading error={null} />}>
+        <DbProvider>
+          <Suspense fallback={<Loading />}>
             <Routes>
               <Route index element={<SearchPage />} />
               <Route path="index.html" element={<SearchPage />} />
-              <Route path="position/:id" element={<PositionPage />} />
-              <Route path="move/:id" element={<MovePage />} />
+              <Route
+                path="position/:id"
+                element={
+                  <Data>
+                    <PositionPage />
+                  </Data>
+                }
+              />
+              <Route
+                path="move/:id"
+                element={
+                  <Data>
+                    <MovePage />
+                  </Data>
+                }
+              />
               {/* composer/, composer/index.html (legacy links), likewise for the explorer */}
-              <Route path="composer/*" element={<ComposerPage />} />
-              <Route path="explorer/*" element={<ExplorerPage />} />
-              <Route path="res/:file" element={<LegacyPositionRedirect />} />
+              <Route
+                path="composer/*"
+                element={
+                  <Data>
+                    <ComposerPage />
+                  </Data>
+                }
+              />
+              <Route
+                path="path/*"
+                element={
+                  <Data>
+                    <PathPage />
+                  </Data>
+                }
+              />
+              {/* The old Explorer: redirects to a position's Map tab */}
+              <Route
+                path="explorer/*"
+                element={
+                  <Data>
+                    <ExplorerPage />
+                  </Data>
+                }
+              />
+              <Route
+                path="res/:file"
+                element={
+                  <Data>
+                    <LegacyPositionRedirect />
+                  </Data>
+                }
+              />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

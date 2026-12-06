@@ -6,6 +6,8 @@
     <meta name="description" content="GrappleMap: an interactive map of grappling positions and transitions, animated in 3D." />
     <meta name="theme-color" content="#ffffff" />
     <title>GrappleMap</title>
+    <!-- Start downloading the database right away, in parallel with the scripts (db.tsx fetches it). -->
+    <link rel="preload" href="%BASE_URL%data/v2/index.json" as="fetch" crossorigin="anonymous" />
   </head>
   <body>
     <div id="root"></div>
