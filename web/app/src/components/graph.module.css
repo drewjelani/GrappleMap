@@ -1,0 +1,40 @@
+/* The neighbourhood graph (the position page's Map tab). */
+
+.graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  min-height: 240px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  user-select: none;
+}
+
+.node {
+  cursor: pointer;
+}
+
+.node:focus-visible circle,
+.node:hover circle {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.nodeLabel {
+  font-size: 12px;
+  fill: #222;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+}
+
+.edge {
+  cursor: pointer;
+}
+
+.edge:hover line + line,
+.edge:focus-visible line + line {
+  stroke-width: 3.5;
+}

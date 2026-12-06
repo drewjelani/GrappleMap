@@ -1,6 +1,7 @@
 import {
   type GrappleMapDb,
   isPositionId,
+  neighbours,
   type PositionId,
   type Reference,
   redRoles,
@@ -10,24 +11,29 @@ import {
   type View,
 } from "@grapplemap/data";
 import { GrappleMapPlayer } from "@grapplemap/player";
-import { useEffect, useRef } from "react";
-import { Link, Navigate, useLocation, useParams } from "react-router";
+import { type KeyboardEvent, useEffect, useRef } from "react";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 import styles from "../components/components.module.css";
+import { EDGE_COLORS, NeighbourhoodGraph } from "../components/NeighbourhoodGraph.tsx";
 import { PerformerGroups } from "../components/PerformerGroups.tsx";
 import { PlayerFrame } from "../components/PlayerFrame.tsx";
+import { PlayingAs } from "../components/PlayingAs.tsx";
 import { ThumbCard } from "../components/ThumbCard.tsx";
 import { useDb } from "../db.tsx";
 import { rememberPosition } from "../lib/lastPosition.ts";
 import { humanizeTag, moveName, positionName } from "../lib/names.ts";
+import { usePlayingAs, viewFor } from "../lib/playingAs.ts";
+import { rememberRecent } from "../lib/recent.ts";
 import { transitionTitle } from "../lib/titles.ts";
 import {
   composerPath,
-  formatExplorerQuery,
   formatPositionQuery,
   formatSearchQuery,
   movePath,
   type PositionState,
+  type PositionTab,
   parsePositionQuery,
+  pathPath,
   positionPath,
 } from "../lib/urls.ts";
 import { useQueryState } from "../lib/useQueryState.ts";
@@ -123,15 +129,70 @@ function NowPlaying({
   );
 }
 
+/** The step to animate when moving from `from` to an adjacent `to` (null if there is no forward move). */
+function stepBetween(db: GrappleMapDb, from: PositionId, to: PositionId): Step | null {
+  return neighbours(db, from).find((x) => x.position === to && x.direction === "out")?.step ?? null;
+}
+
+const TABS: readonly { tab: PositionTab; label: string }[] = [
+  { tab: "moves", label: "Moves from here" },
+  { tab: "in", label: "Ways in" },
+  { tab: "map", label: "Map" },
+];
+
+/** "Moves from here | Ways in | Map" (WAI-ARIA tabs; arrow keys move between them). */
+function Tabs({
+  tab,
+  counts,
+  onTab,
+}: {
+  tab: PositionTab;
+  counts: Record<PositionTab, number | null>;
+  onTab: (t: PositionTab) => void;
+}) {
+  const key = (e: KeyboardEvent, i: number) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const next = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+    if (!next) return;
+    onTab(next.tab);
+    document.getElementById(`tab-${next.tab}`)?.focus();
+  };
+  return (
+    <div role="tablist" aria-label="Around this position" className={page.tabs}>
+      {TABS.map((t, i) => (
+        <button
+          key={t.tab}
+          id={`tab-${t.tab}`}
+          type="button"
+          role="tab"
+          aria-selected={tab === t.tab}
+          aria-controls="position-tabpanel"
+          tabIndex={tab === t.tab ? 0 : -1}
+          className={tab === t.tab ? page.tabOn : undefined}
+          onClick={() => onTab(t.tab)}
+          onKeyDown={(e) => key(e, i)}
+        >
+          {t.label}
+          {counts[t.tab] !== null && <span className={styles.count}> ({counts[t.tab]})</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function PositionPage() {
   const db = useDb();
   const [state, setState] = useQueryState(parsePositionQuery, formatPositionQuery);
   const { search } = useLocation();
+  const navigate = useNavigate();
+  const [me] = usePlayingAs();
   const raw = useParams().id ?? "";
   const playerRef = useRef<HTMLDivElement>(null);
   const node = isPositionId(raw) ? db.position(raw) : undefined;
   useEffect(() => {
-    if (node) rememberPosition(node.id);
+    if (!node) return;
+    rememberPosition(node.id);
+    rememberRecent({ kind: "position", id: node.id });
   }, [node]);
   // Old index-based URL (position/123): redirect to the id.
   if (/^\d+$/.test(raw)) {
@@ -140,7 +201,7 @@ export default function PositionPage() {
   }
   if (!node) return <NotFound />;
   const id = node.id;
-  const { view } = state;
+  const { view, tab } = state;
   // The inline move, if it really starts or ends here.
   const move =
     state.move &&
@@ -148,15 +209,25 @@ export default function PositionPage() {
     (stepFrom(db, state.move).position === id || stepTo(db, state.move).position === id)
       ? state.move
       : null;
-  const set = (patch: Partial<PositionState>) => setState({ view, move, ...patch });
+  const set = (patch: Partial<PositionState>) => setState({ view, move, tab, ...patch });
   const play = (s: Step) => {
     set({ move: s });
     const el = playerRef.current;
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  // Map: go to a neighbour, animating the move that leads there (if there is one).
+  const goTo = (n: PositionId) => {
+    if (n === id) return;
+    const s = stepBetween(db, id, n);
+    navigate(`/position/${n}${formatPositionQuery({ view, move: s, tab: "map" })}`);
+  };
   const name = positionName(db, id);
   const similar = (tags: string[]) =>
     `/${formatSearchQuery({ tags: tags.map((tag) => ({ tag, include: true })), text: "", view, positionPage: 0, transitionPage: 0 })}`;
+  const target = move
+    ? ({ kind: "transition", transition: move.transition, reverse: move.reverse } as const)
+    : ({ kind: "position", position: id } as const);
+  const shown = viewFor(db, target, view, me);
 
   return (
     <article className={page.position} data-ready="true" data-node={id}>
@@ -173,9 +244,9 @@ export default function PositionPage() {
           >
             {(f) =>
               move ? (
-                <GrappleMapPlayer db={db} transition={move.transition} reverse={move.reverse} view={view} {...f} />
+                <GrappleMapPlayer db={db} transition={move.transition} reverse={move.reverse} view={shown} {...f} />
               ) : (
-                <GrappleMapPlayer db={db} position={id} view={view} {...f} />
+                <GrappleMapPlayer db={db} position={id} view={shown} {...f} />
               )
             }
           </PlayerFrame>
@@ -187,7 +258,12 @@ export default function PositionPage() {
         </div>
         <aside className={page.positionInfo}>
           <p className={page.links}>
-            <Link to={`/explorer/${formatExplorerQuery({ positions: [id], view })}`}>Explore around here</Link>
+            <Link to={pathPath({ from: id, view })} data-testid="path-to">
+              Path to…
+            </Link>
+            <Link to={pathPath({ to: id, view })} data-testid="path-from">
+              Get here from…
+            </Link>
             <Link to={composerPath({ kind: "position", position: id }, view)}>Start a drill here</Link>
             {node.tags.length > 0 && <Link to={similar(node.tags)}>Similar positions</Link>}
           </p>
@@ -227,34 +303,74 @@ export default function PositionPage() {
         </aside>
       </div>
 
-      <section aria-label="Moves from here" className={page.transitionList}>
-        <h2>Moves from here ({node.outgoing.length})</h2>
-        <PerformerGroups
-          db={db}
-          steps={node.outgoing}
-          testId="out-transitions"
-          empty={<p className={page.muted}>No recorded moves from here.</p>}
-        >
-          {(steps) => (
-            <MoveCards db={db} node={id} steps={steps} direction="out" view={view} playing={move} onPlay={play} />
-          )}
-        </PerformerGroups>
-      </section>
-      <section aria-label="Ways in" className={page.transitionList}>
-        <h2>Ways in ({node.incoming.length})</h2>
-        {node.incoming.length === 0 ? (
-          <p className={page.muted}>No recorded ways into this position.</p>
-        ) : (
-          <div data-testid="in-transitions">
-            <MoveCards
+      <PlayingAs />
+      <Tabs
+        tab={tab}
+        counts={{ moves: node.outgoing.length, in: node.incoming.length, map: null }}
+        onTab={(t) => set({ tab: t })}
+      />
+      <section
+        id="position-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`tab-${tab}`}
+        className={page.transitionList}
+        data-tab={tab}
+      >
+        {tab === "moves" && (
+          <PerformerGroups
+            db={db}
+            steps={node.outgoing}
+            testId="out-transitions"
+            empty={<p className={page.muted}>No recorded moves from here.</p>}
+          >
+            {(steps) => (
+              <MoveCards db={db} node={id} steps={steps} direction="out" view={view} playing={move} onPlay={play} />
+            )}
+          </PerformerGroups>
+        )}
+        {tab === "in" &&
+          (node.incoming.length === 0 ? (
+            <p className={page.muted}>No recorded ways into this position.</p>
+          ) : (
+            <div data-testid="in-transitions">
+              <MoveCards
+                db={db}
+                node={id}
+                steps={node.incoming}
+                direction="in"
+                view={view}
+                playing={move}
+                onPlay={play}
+              />
+            </div>
+          ))}
+        {tab === "map" && (
+          <div data-testid="position-map">
+            <p className={page.hint}>Tap a dot to go there · tap a line to watch the move.</p>
+            <NeighbourhoodGraph
               db={db}
-              node={id}
-              steps={node.incoming}
-              direction="in"
-              view={view}
-              playing={move}
-              onPlay={play}
+              positions={[id]}
+              expand
+              onNode={goTo}
+              onEdge={(s) =>
+                stepFrom(db, s).position === id || stepTo(db, s).position === id
+                  ? play(s)
+                  : navigate(
+                      `/position/${stepFrom(db, s).position}${formatPositionQuery({ view, move: s, tab: "map" })}`,
+                    )
+              }
+              activeTransition={move?.transition ?? null}
             />
+            <p className={page.muted}>
+              Lines: <span style={{ color: EDGE_COLORS.top }}>■</span> top's move{" "}
+              <span style={{ color: EDGE_COLORS.bottom }}>■</span> bottom's move{" "}
+              <span style={{ color: EDGE_COLORS.none }}>■</span> either
+            </p>
+            {node.outgoing.length === 0 && (
+              <p className={page.muted} data-testid="map-dead-end">
+                No recorded moves from here; the lines into this position show the ways in.
+              </p>
+            )}
           </div>
         )}
       </section>
