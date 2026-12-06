@@ -1,68 +1,11 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { countPixels, decodePng } from "../../packages/demo/e2e/png.ts";
+import { expect, test } from "@playwright/test";
+import { collectErrors, type Entry, expectFigures, ID, json, loadIndex, pid, ready, tid } from "./helpers.ts";
 
 // End-to-end tests of the app: every page loads, renders figures and keeps its URL format.
 // Runs against `vite preview` (default) or the combined Cloudflare layout (BASE_URL, wrangler dev);
-// site.spec.ts has the tests that only make sense on the latter.
+// site.spec.ts has the tests that only make sense on the latter; ux.spec.ts the UX round's flows.
 
-/** The parts of the v2 index (data/v2/index.json) the tests use. */
-interface Entry {
-  id: string;
-  name: string | null;
-  tags: string[];
-  properties: string[];
-  references: { text: string }[];
-  notes: string[];
-}
-interface IndexJson {
-  positions: (Entry & { outgoing: unknown[] })[];
-  transitions: (Entry & { frames_hash: string })[];
-}
-
-let json: IndexJson;
-/** Position / transition id by legacy (export-order) index. */
-let pid: (i: number) => string;
-let tid: (i: number) => string;
-test.beforeAll(async ({ request }) => {
-  json = await (await request.get("data/v2/index.json")).json();
-  pid = (i) => json.positions[i]?.id ?? "";
-  tid = (i) => json.transitions[i]?.id ?? "";
-});
-
-const ID = "[0-9a-hjkmnp-tv-z]{8}";
-
-function collectErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
-  page.on("console", (msg) => {
-    if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
-  });
-  page.on("response", (r) => {
-    if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`);
-  });
-  return errors;
-}
-
-async function ready(page: Page) {
-  await expect(page.locator("[data-ready]")).toBeVisible({ timeout: 30_000 });
-}
-
-async function pixels(target: Locator) {
-  return countPixels(decodePng(await target.screenshot()));
-}
-
-/** Both players visible in a rendered figure (thumbnail or player canvas). */
-async function expectFigures(target: Locator) {
-  await expect
-    .poll(
-      async () => {
-        const p = await pixels(target);
-        return Math.min(p.red, p.blue);
-      },
-      { timeout: 15_000 },
-    )
-    .toBeGreaterThan(50);
-}
+loadIndex();
 
 test("search: legacy counts, thumbnails render, a tag filter narrows the results", async ({ page }) => {
   const errors = collectErrors(page);
@@ -81,13 +24,15 @@ test("search: legacy counts, thumbnails render, a tag filter narrows the results
   await first.scrollIntoViewIfNeeded();
   await expectFigures(first);
 
-  // Add the first suggested tag: counts drop, the tag shows as a chip and lands in the URL (legacy format).
+  // Add the first suggested tag (Filters is collapsed at first): counts drop, the tag shows as a
+  // chip and lands in the URL (legacy format).
+  await page.getByText("Filters", { exact: true }).click();
   const select = page.getByLabel("Add a required tag");
   const option = select.locator("option").nth(1);
   const tag = await option.getAttribute("value");
   if (!tag) throw new Error("no refinement offered");
   await select.selectOption(tag);
-  await expect(page.getByLabel("Required tags")).toContainText(tag);
+  await expect(page.getByLabel("Required tags").locator(`[data-tag="${tag}"]`)).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`\\?${tag}$`));
   const narrowed = Number(await page.getByTestId("position-count").textContent());
   expect(narrowed).toBeGreaterThan(0);
@@ -115,7 +60,7 @@ test("search: typing fast keeps every character, focus and the /grapplemap/ URL 
   const errors = collectErrors(page);
   await page.goto("./");
   await ready(page);
-  const box = page.getByLabel("Text");
+  const box = page.getByLabel("Search positions and moves");
   await box.click();
   await page.keyboard.type("kimura", { delay: 0 });
   await expect(box).toHaveValue("kimura");
@@ -137,6 +82,7 @@ test("search: typing fast keeps every character, focus and the /grapplemap/ URL 
   await expect(page).toHaveURL(/\/grapplemap\/\?q=kimura$/);
 
   // Every other control that writes URL state keeps the trailing slash, and quick repeated clicks all count.
+  await page.getByText("Filters", { exact: true }).click();
   await page.getByRole("button", { name: "Rotate right" }).click();
   await page.getByRole("button", { name: "Rotate right" }).click();
   await expect(page).toHaveURL(/\/grapplemap\/\?q=kimura&v=w$/);
@@ -151,6 +97,7 @@ test("URL updates keep the /grapplemap/ form on every page", async ({ page }) =>
   await ready(page);
   await page.getByRole("button", { name: "Next page" }).first().click();
   await expect(page).toHaveURL(/\/grapplemap\/\?pp=2$/);
+  await page.getByText("Filters", { exact: true }).click();
   await page.getByRole("button", { name: "Mirror left/right" }).click();
   await expect(page).toHaveURL(/\/grapplemap\/\?v=W&pp=2$/);
 
@@ -182,21 +129,25 @@ test("search: legacy query ?tag,-tag and index.html", async ({ page }) => {
   await ready(page);
   const expected = json.positions.filter((n) => n.tags.includes("side_control") && !n.tags.includes("top_kneeling"));
   await expect(page.getByTestId("position-count")).toHaveText(String(expected.length));
-  await expect(page.getByLabel("Required tags")).toContainText("side_control");
-  await expect(page.getByLabel("Excluded tags")).toContainText("top_kneeling");
+  // Tags in the URL: the filters start open, tags shown in words.
+  await expect(page.getByLabel("Required tags")).toContainText("side control");
+  await expect(page.getByLabel("Excluded tags")).toContainText("top kneeling");
   // Substring filter.
-  await page.getByLabel("Text").fill("kimura");
+  await page.getByLabel("Search positions and moves").fill("kimura");
   await expect(page).toHaveURL(/q=kimura/);
   expect(Number(await page.getByTestId("position-count").textContent())).toBeLessThan(expected.length);
   expect(errors).toEqual([]);
 });
 
-test("position page: player, details, transitions lead onward", async ({ page }) => {
+test("position page: player, details, moves play inline and lead onward", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(`position/${pid(0)}`);
   await ready(page);
   await expect(page.locator("h1")).toContainText("side ctrl w/ near open elbow and crossface");
   await expectFigures(page.getByTestId("position-player").locator("canvas"));
+  // No ids, no index-based previous/next.
+  await expect(page.locator("main")).not.toContainText(pid(0));
+  await expect(page.getByRole("button", { name: /Previous|Next/ })).toHaveCount(0);
   const out = page.getByTestId("out-transitions").locator("li");
   await expect(out).toHaveCount(json.positions[0]?.outgoing.length ?? -1);
   await page.getByRole("button", { name: "Mirror left/right" }).click();
@@ -204,7 +155,19 @@ test("position page: player, details, transitions lead onward", async ({ page })
   const thumb = out.first().locator("[data-thumb]");
   await thumb.scrollIntoViewIfNeeded();
   await expectFigures(thumb);
-  await out.first().getByRole("link").last().click();
+  // Tapping a move plays it in the big player; then "Go to <destination>".
+  await out.first().getByRole("button").click();
+  await expect(page).toHaveURL(new RegExp(`position/${pid(0)}\\?v=W&m=-?t_${ID}$`));
+  await expect(page.getByTestId("now-playing")).toBeVisible();
+  const canvas = page.getByTestId("position-player").locator("canvas");
+  await expectFigures(canvas);
+  const a = await canvas.screenshot();
+  await page.waitForTimeout(500);
+  expect(a.equals(await canvas.screenshot())).toBe(false);
+  await page
+    .getByTestId("now-playing")
+    .getByRole("link", { name: /^Go to / })
+    .click();
   await expect(page).toHaveURL(new RegExp(`position/p_${ID}\\?v=W$`));
   await expect(page).not.toHaveURL(new RegExp(`position/${pid(0)}\\?`));
   expect(errors).toEqual([]);
