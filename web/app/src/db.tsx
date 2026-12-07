@@ -1,4 +1,4 @@
-import { type GrappleMapDb, loadGrappleMap } from "@grapplemap/data";
+import { type DetailsDb, EMPTY_DETAILS, type GrappleMapDb, loadDetails, loadGrappleMap } from "@grapplemap/data";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 
 /** The database while it loads: `db` once loaded; `progress` in [0, 1] (null if the size is unknown). */
@@ -6,9 +6,11 @@ export interface DbState {
   db: GrappleMapDb | null;
   error: string | null;
   progress: number | null;
+  /** The detail labels (details.json); empty until loaded, and if they can't be loaded. */
+  details: DetailsDb;
 }
 
-const DbContext = createContext<DbState>({ db: null, error: null, progress: null });
+const DbContext = createContext<DbState>({ db: null, error: null, progress: null, details: EMPTY_DETAILS });
 
 /** The database's loading state; usable anywhere below `DbProvider` (the shell renders before the data). */
 export function useDbState(): DbState {
@@ -22,8 +24,15 @@ export function useDb(): GrappleMapDb {
   return db;
 }
 
+/** The detail labels (details.json); empty until loaded. */
+export function useDetails(): DetailsDb {
+  return useContext(DbContext).details;
+}
+
 /** Where the export lives, relative to the app (`npm run data` writes it there; index.html preloads it). */
 export const INDEX_URL = `${import.meta.env.BASE_URL}data/v2/index.json`;
+/** The export's detail labels (doc/details-format.md), loaded after the index. */
+export const DETAILS_URL = `${import.meta.env.BASE_URL}data/v2/details.json`;
 
 /**
  * index.json's size (from the export's manifest, at build time; see vite.config.ts), for the
@@ -36,7 +45,12 @@ const INDEX_BYTES = Number(import.meta.env.VITE_INDEX_BYTES ?? 0) || null;
  * (the header and the search box don't wait for the data); pages that need it sit in `RequireDb`.
  */
 export function DbProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<DbState>({ db: null, error: null, progress: INDEX_BYTES ? 0 : null });
+  const [state, setState] = useState<DbState>({
+    db: null,
+    error: null,
+    progress: INDEX_BYTES ? 0 : null,
+    details: EMPTY_DETAILS,
+  });
   useEffect(() => {
     const ac = new AbortController();
     let shown = 0;
@@ -49,10 +63,19 @@ export function DbProvider({ children }: { children: ReactNode }) {
       setState((s) => (s.db ? s : { ...s, progress: p }));
     };
     loadGrappleMap(INDEX_URL, { signal: ac.signal, onProgress }).then(
-      (db) => setState({ db, error: null, progress: 1 }),
+      (db) => {
+        setState((s) => ({ ...s, db, error: null, progress: 1 }));
+        // The labels are an extra: the pages work without them.
+        loadDetails(DETAILS_URL, db, { signal: ac.signal }).then(
+          (details) => setState((s) => ({ ...s, details })),
+          (e: unknown) => {
+            if (!ac.signal.aborted) console.warn("GrappleMap: no detail labels", e);
+          },
+        );
+      },
       (e: unknown) => {
         if (!ac.signal.aborted)
-          setState({ db: null, error: e instanceof Error ? e.message : String(e), progress: null });
+          setState((s) => ({ ...s, db: null, error: e instanceof Error ? e.message : String(e), progress: null }));
       },
     );
     return () => ac.abort();

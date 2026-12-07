@@ -354,7 +354,8 @@ a.choice:hover {
 }
 
 .startChips button,
-.startChips a {
+.startChips a,
+.detailsFilter {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
@@ -365,7 +366,8 @@ a.choice:hover {
   color: var(--fg);
 }
 
-.startChips button[aria-pressed="true"] {
+.startChips button[aria-pressed="true"],
+.detailsFilter[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--chip);
   color: var(--accent);

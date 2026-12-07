@@ -2,10 +2,12 @@ import {
   type GrappleMapDb,
   isConnectedPath,
   isTransitionId,
+  keyframeTime,
   redRoles,
   roleAfter,
   type Step,
   stepFrom,
+  stepKeyframeStarts,
   stepPerformer,
   stepTo,
   type View,
@@ -14,6 +16,7 @@ import { GrappleMapPlayer, type PlaybackClock } from "@grapplemap/player";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import styles from "../components/components.module.css";
+import { DetailsList } from "../components/DetailsList.tsx";
 import { PerformerGroups } from "../components/PerformerGroups.tsx";
 import { type Playback, PlaybackControls } from "../components/PlaybackControls.tsx";
 import { PlayerFrame } from "../components/PlayerFrame.tsx";
@@ -30,6 +33,7 @@ import {
   parseMoveQuery,
   positionPath,
 } from "../lib/urls.ts";
+import { useDetailView } from "../lib/useDetailView.ts";
 import { useQueryState } from "../lib/useQueryState.ts";
 import NotFound from "./NotFound.tsx";
 import page from "./pages.module.css";
@@ -82,6 +86,11 @@ export default function MovePage() {
   useEffect(() => {
     if (t) rememberRecent({ kind: "move", id: t.id, reverse });
   }, [t, reverse]);
+  const detail = useDetailView(
+    db,
+    t ? { kind: "transition", transition: t.id, reverse } : { kind: "steps", steps: [] },
+    query.view.mirror,
+  );
   if (!t) return <NotFound />;
   const step: Step = { transition: t.id, reverse: query.reverse };
   const { view } = query;
@@ -127,11 +136,31 @@ export default function MovePage() {
                 speed={playback.speed}
                 loop={playback.loop}
                 clock={clock}
+                details={detail.details}
+                highlightDetail={detail.highlight}
+                detailMarkers={detail.markers}
                 {...f}
               />
             )}
           </PlayerFrame>
           <PlaybackControls clock={clock} value={playback} onChange={setPlayback} />
+          <DetailsList
+            labels={detail.labels}
+            highlight={detail.highlight}
+            pinned={detail.pinned}
+            onHover={detail.setHover}
+            onPin={(d) => {
+              detail.setPinned(d?.label.id ?? null);
+              // Show the label: pause in the middle of its keyframes.
+              if (d?.keyframes) {
+                clock.time = keyframeTime((d.keyframes[0] + d.keyframes[1]) / 2);
+                setPlayback((p) => ({ ...p, playing: false }));
+              }
+            }}
+            markers={detail.markers}
+            onMarkers={detail.setMarkers}
+            keyframeCount={stepKeyframeStarts(db, [step]).count}
+          />
         </div>
         <aside className={page.positionInfo}>
           <p data-testid="performer">

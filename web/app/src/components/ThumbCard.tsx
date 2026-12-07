@@ -19,6 +19,7 @@ export function ThumbCard({
   title,
   caption,
   sub,
+  badge,
   testId,
 }: {
   db: GrappleMapDb;
@@ -32,6 +33,8 @@ export function ThumbCard({
   caption: ReactNode;
   /** A second caption line ("from → to"). */
   sub?: ReactNode;
+  /** A small tag on the card ("3 details": it has detail labels). */
+  badge?: string;
   testId?: string;
 }) {
   const [hovered, setHovered] = useState(false);
@@ -43,6 +46,11 @@ export function ThumbCard({
         {caption}
       </span>
       {sub && <span className={styles.sub}>{sub}</span>}
+      {badge && (
+        <span className={styles.detailBadge} data-badge="details">
+          ✦ {badge}
+        </span>
+      )}
     </>
   );
   return (

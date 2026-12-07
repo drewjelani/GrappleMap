@@ -7,7 +7,7 @@
 //   composer  composer/?t_02djpsvg,-t_02fy2v7q   (a transition, then one reversed) or ?p_kmxsd9z9
 //   explorer  explorer/?p_kmxsd9z9,p_a33tp7j4    (old explorer links: open the first position's Map tab)
 //   path      path/?from=p_kmxsd9z9&to=p_a33tp7j4 (the path finder; either may be missing)
-//   search    ?tag1,-tag2                        (include tag1, exclude tag2)
+//   search    ?tag1,-tag2                        (include tag1, exclude tag2; d=1: only items with detail labels)
 // The state is a bare query string first (the legacy pages' format), then the app's own key=value
 // parameters: ?side_control,-top_kneeling&q=kimura&v=W&pp=2
 //
@@ -89,6 +89,8 @@ export interface SearchState {
   /** 0-based result pages. */
   positionPage: number;
   transitionPage: number;
+  /** Only positions and moves with detail labels (`d=1`). */
+  details?: boolean;
 }
 
 export function parseSearchQuery(search: string): SearchState {
@@ -99,6 +101,7 @@ export function parseSearchQuery(search: string): SearchState {
     view: readView(params),
     positionPage: readPage(params, "pp"),
     transitionPage: readPage(params, "tp"),
+    ...(params.get("d") === "1" ? { details: true } : {}),
   };
 }
 
@@ -108,6 +111,7 @@ export function formatSearchQuery(s: SearchState): string {
   writeView(params, s.view);
   if (s.positionPage > 0) params.set("pp", String(s.positionPage + 1));
   if (s.transitionPage > 0) params.set("tp", String(s.transitionPage + 1));
+  if (s.details) params.set("d", "1");
   return joinQuery(formatTagQuery(s.tags), params);
 }
 

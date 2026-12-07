@@ -312,7 +312,8 @@ test("data: the index loads first and alone, frames only when a transition plays
   await ready(page);
   await expectFigures(page.locator("[data-testid=transition-results] [data-thumb]").first());
   expect(data[0]).toBe("index.json");
-  expect(data.filter((p) => !p.startsWith("frames/") && p !== "index.json")).toEqual([]);
+  // Then the detail labels (doc/details-format.md), once.
+  expect(data.filter((p) => !p.startsWith("frames/") && p !== "index.json")).toEqual(["details.json"]);
   const frames = () => data.filter((p) => p.startsWith("frames/"));
   if (info.project.name === "mobile") {
     // Touch: visible transition thumbnails animate, so (only) those load their frames.

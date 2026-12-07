@@ -8,7 +8,10 @@
 > - `web/`: a React app (search, position pages, composer, explorer; rendered live, no
 >   pre-rendered media), the `@grapplemap/data` and `@grapplemap/player` packages, and the
 >   **export v2** ([doc/json-format.md](doc/json-format.md)) and SQLite export
->   ([doc/sqlite-format.md](doc/sqlite-format.md)), built with npm only. Exports are published on
+>   ([doc/sqlite-format.md](doc/sqlite-format.md)), built with npm only.
+> - `data/details.json`: the **detail layer**, sourced and pose-checked labels for grips, hooks
+>   and head placement on top of the 23-joint figures ([doc/details-format.md](doc/details-format.md)),
+>   drawn by the player and listed on position and move pages. Exports are published on
 >   the rolling [`data-latest`](https://github.com/drewjelani/GrappleMap/releases/tag/data-latest)
 >   release.
 > - `src/`: upstream's C++, now only for the **wasm editor** (served unchanged at

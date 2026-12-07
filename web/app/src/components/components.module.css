@@ -341,3 +341,14 @@
   color: var(--muted);
   cursor: default;
 }
+
+.detailBadge {
+  display: inline-block;
+  justify-self: start;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: #fff3cd;
+  color: #7a5200;
+}

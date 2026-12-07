@@ -13,6 +13,7 @@ import styles from "../components/components.module.css";
 import { Pager } from "../components/Pager.tsx";
 import { ThumbCard } from "../components/ThumbCard.tsx";
 import { ViewControls } from "../components/ViewControls.tsx";
+import { useDetails } from "../db.tsx";
 import { humanizeTag, moveCaption, positionName } from "../lib/names.ts";
 import { positionTitle, transitionTitle } from "../lib/titles.ts";
 import { clampPage, movePath, positionPath, type SearchState } from "../lib/urls.ts";
@@ -102,9 +103,17 @@ export default function SearchResults({
   onText: (text: string) => void;
   clearAll: () => void;
 }) {
-  const results = useMemo(() => rankedSearch(db, { text, tags: state.tags }), [db, text, state.tags]);
+  const details = useDetails();
+  const withDetails = state.details ?? false;
+  const results = useMemo(
+    () => rankedSearch(db, { text, tags: state.tags, details, withDetails }),
+    [db, text, state.tags, details, withDetails],
+  );
   const refinements = useMemo(() => tagRefinements(db, { tags: state.tags }, results), [db, state.tags, results]);
-  const suggestion = useMemo(() => (text.trim() === "" ? null : suggestCorrection(db, text)), [db, text]);
+  const suggestion = useMemo(
+    () => (text.trim() === "" ? null : suggestCorrection(db, text, details)),
+    [db, text, details],
+  );
   const included = state.tags.filter((t) => t.include);
   const excluded = state.tags.filter((t) => !t.include);
   const removeTag = (t: TagCondition) => update({ tags: state.tags.filter((x) => x !== t) });
@@ -115,7 +124,7 @@ export default function SearchResults({
   const pagePositions = results.positions.slice(pp * PAGE_SIZE, (pp + 1) * PAGE_SIZE);
   const pageTransitions = results.transitions.slice(tp * PAGE_SIZE, (tp + 1) * PAGE_SIZE);
   const nothing = results.positions.length === 0 && results.transitions.length === 0;
-  const filtering = state.tags.length > 0 || text.trim() !== "";
+  const filtering = state.tags.length > 0 || text.trim() !== "" || withDetails;
   const didYouMean = suggestion && (
     <p className={page.didYouMean} data-testid="did-you-mean">
       Did you mean{" "}
@@ -157,7 +166,8 @@ export default function SearchResults({
                 “<b>{text.trim()}</b>”
               </>
             )}
-            {state.tags.length > 0 && <> with these tags</>}.
+            {state.tags.length > 0 && <> with these tags</>}
+            {withDetails && <> with detail labels</>}.
           </p>
           {didYouMean}
           <p className={page.muted}>Try fewer or shorter words, or remove a tag filter.</p>
@@ -193,6 +203,7 @@ export default function SearchResults({
               to={positionPath(n, state.view)}
               title={positionTitle(db, getPosition(db, n))}
               caption={positionName(db, n)}
+              badge={details.positionIds.has(n) ? `${details.position(n).length} details` : undefined}
             />
           ))}
         </ul>
@@ -224,6 +235,7 @@ export default function SearchResults({
                 title={transitionTitle(db, s)}
                 caption={c.name}
                 sub={`${c.from} → ${c.to}`}
+                badge={details.transitionIds.has(t) ? `${details.transition(t).length} details` : undefined}
               />
             );
           })}

@@ -75,6 +75,22 @@ describe("search URLs", () => {
     ).toBe("");
   });
 
+  it("round-trips the detail-labels filter (d=1)", () => {
+    const state = {
+      tags: [],
+      text: "gable grip",
+      view: { heading: 1 as const, mirror: false },
+      positionPage: 0,
+      transitionPage: 0,
+      details: true,
+    };
+    const q = formatSearchQuery(state);
+    expect(q).toBe("?q=gable+grip&d=1");
+    expect(parseSearchQuery(q)).toEqual(state);
+    expect(parseSearchQuery("?q=x").details).toBeUndefined();
+    expect(formatSearchQuery({ ...state, details: false })).toBe("?q=gable+grip");
+  });
+
   it("ignores bad pages and views", () => {
     const s = parseSearchQuery("?v=x&pp=-3&tp=abc");
     expect(s.view).toEqual({ heading: 1, mirror: false });

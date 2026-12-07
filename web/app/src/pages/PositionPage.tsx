@@ -2,11 +2,13 @@ import {
   type GrappleMapDb,
   isPositionId,
   neighbours,
+  type PlaybackTarget,
   type PositionId,
   type Reference,
   redRoles,
   type Step,
   stepFrom,
+  stepKeyframeStarts,
   stepTo,
   type View,
 } from "@grapplemap/data";
@@ -14,6 +16,7 @@ import { GrappleMapPlayer } from "@grapplemap/player";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 import styles from "../components/components.module.css";
+import { DetailsList } from "../components/DetailsList.tsx";
 import { EDGE_COLORS, NeighbourhoodGraph } from "../components/NeighbourhoodGraph.tsx";
 import { PerformerGroups } from "../components/PerformerGroups.tsx";
 import { PlayerFrame } from "../components/PlayerFrame.tsx";
@@ -36,6 +39,7 @@ import {
   pathPath,
   positionPath,
 } from "../lib/urls.ts";
+import { useDetailView } from "../lib/useDetailView.ts";
 import { useQueryState } from "../lib/useQueryState.ts";
 import NotFound from "./NotFound.tsx";
 import page from "./pages.module.css";
@@ -194,6 +198,18 @@ export default function PositionPage() {
     rememberPosition(node.id);
     rememberRecent({ kind: "position", id: node.id });
   }, [node]);
+  // The inline move, if it really starts or ends here.
+  const move =
+    node &&
+    state.move &&
+    db.transition(state.move.transition) &&
+    (stepFrom(db, state.move).position === node.id || stepTo(db, state.move).position === node.id)
+      ? state.move
+      : null;
+  const target: PlaybackTarget = move
+    ? { kind: "transition", transition: move.transition, reverse: move.reverse }
+    : { kind: "position", position: node?.id ?? raw };
+  const detail = useDetailView(db, node ? target : { kind: "steps", steps: [] }, state.view.mirror);
   // Old index-based URL (position/123): redirect to the id.
   if (/^\d+$/.test(raw)) {
     const legacy = db.legacyPosition(Number(raw));
@@ -202,13 +218,6 @@ export default function PositionPage() {
   if (!node) return <NotFound />;
   const id = node.id;
   const { view, tab } = state;
-  // The inline move, if it really starts or ends here.
-  const move =
-    state.move &&
-    db.transition(state.move.transition) &&
-    (stepFrom(db, state.move).position === id || stepTo(db, state.move).position === id)
-      ? state.move
-      : null;
   const set = (patch: Partial<PositionState>) => setState({ view, move, tab, ...patch });
   const play = (s: Step) => {
     set({ move: s });
@@ -224,10 +233,8 @@ export default function PositionPage() {
   const name = positionName(db, id);
   const similar = (tags: string[]) =>
     `/${formatSearchQuery({ tags: tags.map((tag) => ({ tag, include: true })), text: "", view, positionPage: 0, transitionPage: 0 })}`;
-  const target = move
-    ? ({ kind: "transition", transition: move.transition, reverse: move.reverse } as const)
-    : ({ kind: "position", position: id } as const);
   const shown = viewFor(db, target, view, me);
+  const detailProps = { details: detail.details, highlightDetail: detail.highlight, detailMarkers: detail.markers };
 
   return (
     <article className={page.position} data-ready="true" data-node={id}>
@@ -244,9 +251,16 @@ export default function PositionPage() {
           >
             {(f) =>
               move ? (
-                <GrappleMapPlayer db={db} transition={move.transition} reverse={move.reverse} view={shown} {...f} />
+                <GrappleMapPlayer
+                  db={db}
+                  transition={move.transition}
+                  reverse={move.reverse}
+                  view={shown}
+                  {...detailProps}
+                  {...f}
+                />
               ) : (
-                <GrappleMapPlayer db={db} position={id} view={shown} {...f} />
+                <GrappleMapPlayer db={db} position={id} view={shown} {...detailProps} {...f} />
               )
             }
           </PlayerFrame>
@@ -267,6 +281,17 @@ export default function PositionPage() {
             <Link to={composerPath({ kind: "position", position: id }, view)}>Start a drill here</Link>
             {node.tags.length > 0 && <Link to={similar(node.tags)}>Similar positions</Link>}
           </p>
+          <DetailsList
+            labels={detail.labels}
+            highlight={detail.highlight}
+            pinned={detail.pinned}
+            onHover={detail.setHover}
+            onPin={(d) => detail.setPinned(d?.label.id ?? null)}
+            markers={detail.markers}
+            onMarkers={detail.setMarkers}
+            keyframeCount={move ? stepKeyframeStarts(db, [move]).count : null}
+            heading={move ? `Details of ${moveName(db, move)}` : "Details"}
+          />
           {node.tags.length > 0 && (
             <div>
               <h2 className={page.small}>Tags</h2>

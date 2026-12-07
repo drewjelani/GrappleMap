@@ -110,14 +110,14 @@ export default function SearchPage() {
   const clearAll = () => {
     setText("");
     flushText();
-    setState({ ...state, tags: [], text: "", positionPage: 0, transitionPage: 0 });
+    setState({ ...state, tags: [], text: "", positionPage: 0, transitionPage: 0, details: false });
   };
   const chipOn = (tag: string) => state.tags.some((t) => t.tag === tag && t.include);
   const toggleChip = (tag: string) =>
     update({
       tags: chipOn(tag) ? state.tags.filter((t) => t.tag !== tag) : [...state.tags, { tag, include: true }],
     });
-  const home = state.tags.length === 0 && text.trim() === "";
+  const home = state.tags.length === 0 && text.trim() === "" && !state.details;
 
   return (
     <div className={page.search} data-shell="true">
@@ -149,6 +149,17 @@ export default function SearchPage() {
             </li>
           ))}
         </ul>
+        {/* Not a tag: only positions and moves with detail labels (d=1). */}
+        <button
+          type="button"
+          className={page.detailsFilter}
+          aria-pressed={state.details ?? false}
+          data-testid="details-filter"
+          title="Only positions and moves with detail labels (grips, hooks, head placement)"
+          onClick={() => update({ details: !state.details, positionPage: 0, transitionPage: 0 })}
+        >
+          ✦ With details
+        </button>
       </div>
 
       {home && (
