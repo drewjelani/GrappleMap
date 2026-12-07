@@ -13,7 +13,8 @@ npm run build:sqlite -- --out grapplemap.sqlite   # the same data as SQLite (doc
 
 The app build writes the export to `web/app/public/data/v2/` (`npm run data -w @grapplemap/app`),
 so the site serves it at **https://bjj.drewjelani.com/grapplemap/data/v2/** (`index.json`,
-`manifest.json`, `frames-all.json`, `frames/…`). Like `GrappleMap.txt`, the data is public domain.
+`manifest.json`, `frames-all.json`, `frames/…`, `details.json`). Like `GrappleMap.txt`, the data is
+public domain.
 
 ## Files
 
@@ -23,6 +24,7 @@ so the site serves it at **https://bjj.drewjelani.com/grapplemap/data/v2/** (`in
 | `frames/<id>.<hash>.json` | One transition's keyframes, loaded on demand | 1485 files, 1.5 KiB on average (2.2 MiB total) |
 | `frames-all.json` | All keyframes in one file, for bulk importers | 2.1 MiB; 1.4 MiB gzip |
 | `manifest.json` | Format version, db_md5, revision, counts, sizes and SHA-256 of the other files | < 1 KiB |
+| `details.json` | Detail labels (grips, hooks, head placement) by position/transition id, pose-checked: its own format, [details-format.md](details-format.md) | 48 KiB |
 
 A client loads `index.json` first. That is enough for search, position pages, graphs and still
 pictures of every position and of every transition's start. It then fetches a transition's
@@ -321,6 +323,9 @@ interface Manifest {
   index: { path: "index.json"; bytes: number; sha256: string };
   frames_bundle: { path: "frames-all.json"; bytes: number; sha256: string };
   frames_files: { path: string; count: number; bytes: number };  // path = index.json frames.path
+  // details.json (details-format.md), when the export has detail labels:
+  details?: { path: "details.json"; bytes: number; sha256: string; format_version: number;
+              labels: number; positions: number; transitions: number };
 }
 ```
 
@@ -368,7 +373,10 @@ repo.
 - `data/ids.json` matches `GrappleMap.txt`, re-identification is idempotent, minting is
   deterministic, and ids survive synthetic edits (a position inserted at the top of the file,
   renames, deletions, nudged poses) (`web/scripts/ids.test.ts`);
-- the loader validates every file it reads (`parseGrappleMapIndex`, `parseFramesFile`).
+- the loader validates every file it reads (`parseGrappleMapIndex`, `parseFramesFile`);
+- `details.json` is valid, refers only to ids and keyframes of this database, and no label is
+  contradicted by the poses; labels keep their pose-check verdict through swapping, mirroring and
+  reversing (`packages/data/test/details.test.ts`, see [details-format.md](details-format.md)).
 
 `tests/roundtrip.sh` (the Docker `test` stage of the editor build) still checks the C++ side: loading and re-saving
 reproduces `GrappleMap.txt` byte for byte, and v1 agrees with an independent Python decoder.

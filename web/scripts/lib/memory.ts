@@ -9,11 +9,12 @@ import {
   decodePose,
   type GrappleMapDb,
   type GrappleMapIndexJson,
+  parseDetailsFile,
   parseGrappleMapIndex,
 } from "../../packages/data/src/index.ts";
 import { buildExport, type ExportResult, type FramesBundleJson } from "./export.ts";
 import { parseIdsFile, parseLegacyIndexFile } from "./ids.ts";
-import { DEFAULT_DB, DEFAULT_IDS, DEFAULT_LEGACY, readDb, readIfExists } from "./repo.ts";
+import { DEFAULT_DB, DEFAULT_DETAILS, DEFAULT_IDS, DEFAULT_LEGACY, readDb, readIfExists } from "./repo.ts";
 
 const noLoader = () => Promise.reject(new Error("all frames are preloaded"));
 
@@ -38,17 +39,21 @@ export function dbFromExportDir(dir: string): GrappleMapDb {
 
 /** The v2 export of the repository's database (or of the given files). */
 export function exportRepo(
-  paths: { db?: string; ids?: string; legacy?: string } = {},
+  paths: { db?: string; ids?: string; legacy?: string; details?: string } = {},
   revision: string | null = null,
 ): ExportResult {
   const db = readDb(paths.db ?? DEFAULT_DB);
   const ids = readIfExists(paths.ids ?? DEFAULT_IDS);
   if (ids === null) throw new Error("data/ids.json not found: run `npm run ids`");
   const legacy = readIfExists(paths.legacy ?? DEFAULT_LEGACY);
-  return buildExport(buildGraph(db.text), parseIdsFile(ids), legacy === null ? null : parseLegacyIndexFile(legacy), {
-    dbMd5: db.md5,
-    revision,
-  });
+  const details = readIfExists(paths.details ?? DEFAULT_DETAILS);
+  return buildExport(
+    buildGraph(db.text),
+    parseIdsFile(ids),
+    legacy === null ? null : parseLegacyIndexFile(legacy),
+    { dbMd5: db.md5, revision },
+    details === null ? null : parseDetailsFile(JSON.parse(details)),
+  );
 }
 
 /** The repository's database, exported and loaded in memory. */

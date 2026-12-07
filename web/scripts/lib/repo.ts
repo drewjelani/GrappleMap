@@ -9,6 +9,7 @@ export const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const DEFAULT_DB = `${REPO_ROOT}GrappleMap.txt`;
 export const DEFAULT_IDS = `${REPO_ROOT}data/ids.json`;
 export const DEFAULT_LEGACY = `${REPO_ROOT}data/legacy-index.json`;
+export const DEFAULT_DETAILS = `${REPO_ROOT}data/details.json`;
 
 /** GrappleMap.txt as text, plus the MD5 of its bytes (the export's `db_md5`). */
 export function readDb(path: string): { text: string; md5: string } {

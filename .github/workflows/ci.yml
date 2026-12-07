@@ -6,7 +6,8 @@ name: ci
 #            + publishes it only if it isn't there yet (src/, GrappleMap.txt, CMake or Dockerfile
 #            changed, or the very first run).
 #   site     npm ci; ids:check; Biome; typecheck; Vitest (incl. parity with grapplemap-tojson, from
-#            the editor bundle); export v2 + grapplemap.sqlite; build packages + demo + app; demo
+#            the editor bundle, and the detail labels' pose checks); export v2 (+ details.json) +
+#            grapplemap.sqlite; build packages + demo + app; demo
 #            e2e (vite preview); lay out cloudflare/dist (app + data/v2 + editor/); app + site e2e
 #            against `wrangler dev`; `wrangler deploy --dry-run` (and check there are no bindings).
 # Pushes to master also deploy to Cloudflare and refresh the rolling `data-latest` release.
@@ -56,6 +57,9 @@ jobs:
 
       - name: Stable ids are up to date
         run: npm run ids:check
+
+      - name: Detail labels are valid and agree with the poses
+        run: npm run details:check
 
       - name: Biome
         run: npx biome ci .
@@ -177,10 +181,12 @@ jobs:
           tar -C "$v2" --sort=name -czf grapplemap-v2.tar.gz .
           notes="Rolling export of GrappleMap.txt at ${GITHUB_SHA} (db_md5 ${md5}).
           Export v2 (doc/json-format.md): grapplemap-v2.tar.gz is the whole export (index.json,
-          manifest.json, frames-all.json, frames/); the first three are also attached on their own.
+          manifest.json, frames-all.json, frames/, details.json); index.json, manifest.json,
+          frames-all.json and details.json are also attached on their own.
+          details.json: detail labels (grips, hooks, head placement), doc/details-format.md.
           grapplemap.sqlite: doc/sqlite-format.md."
           # Recreate so the tag follows master.
           gh release delete data-latest --yes --cleanup-tag || true
           gh release create data-latest grapplemap-v2.tar.gz "$v2/index.json" "$v2/manifest.json" \
-            "$v2/frames-all.json" site/out/grapplemap.sqlite \
+            "$v2/frames-all.json" "$v2/details.json" site/out/grapplemap.sqlite \
             --target "$GITHUB_SHA" --title "Data (latest master)" --notes "$notes" --latest=false

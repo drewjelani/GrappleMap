@@ -1,7 +1,14 @@
 // Export format v2 (doc/json-format.md): index.json (everything but the keyframes), one frames file
-// per transition, a bundle of all frames for bulk importers, and manifest.json.
+// per transition, a bundle of all frames for bulk importers, manifest.json, and the detail labels
+// (details.json, doc/details-format.md) checked against the database.
 
 import {
+  checkDetails,
+  checkDetailsAgainstDb,
+  createDb,
+  createDetails,
+  type DetailCheckReport,
+  type DetailsFileJson,
   encodeCompactPose,
   type FramesFileJson,
   type GraphData,
@@ -59,24 +66,31 @@ export interface ManifestJson {
   frames_bundle: ManifestFile;
   /** Per-transition frames files: `index.frames.path`; their total size. */
   frames_files: { path: string; count: number; bytes: number };
+  /** details.json (doc/details-format.md), if the export has detail labels. */
+  details?: ManifestFile & { format_version: number; labels: number; positions: number; transitions: number };
 }
 
 export interface ExportResult {
   index: GrappleMapIndexJson;
   manifest: ManifestJson;
-  /** Relative path → file contents (index.json, manifest.json, frames-all.json, frames/…). */
+  /** Relative path → file contents (index.json, manifest.json, frames-all.json, frames/…, details.json). */
   files: Map<string, string>;
+  /** Pose checks of every detail label (doc/details-format.md "Pose checks"); [] without details. */
+  detailChecks: DetailCheckReport[];
 }
 
 /**
  * Build the v2 export of `graph` (from GrappleMap.txt with MD5 `dbMd5`). `ids` must be reconciled
  * with this database (`checkIds`); `legacy` (the frozen alias table) fills `legacy_index`.
+ * `details` (data/details.json, validated with `parseDetailsFile`) must only use ids and keyframes
+ * of this database; its labels are pose-checked (`detailChecks`) and written to details.json.
  */
 export function buildExport(
   graph: GraphData,
   ids: IdsFile,
   legacy: LegacyIndexFile | null,
   meta: { dbMd5: string; revision: string | null },
+  details: DetailsFileJson | null = null,
 ): ExportResult {
   const problems = checkIds(ids, graph, meta.dbMd5);
   if (problems.length > 0) throw new Error(`ids out of date:\n  ${problems.slice(0, 10).join("\n  ")}`);
@@ -193,6 +207,25 @@ export function buildExport(
     frames_bundle: describe("frames-all.json", bundleText),
     frames_files: { path: FRAMES_PATH, count: transitions.length, bytes: framesBytes },
   };
+  let detailChecks: DetailCheckReport[] = [];
+  if (details) {
+    const preloaded = new Map(graph.transitions.map((t, i) => [tid(i), t.frames]));
+    const db = createDb(index, () => Promise.reject(new Error("preloaded")), { preloaded });
+    const problems = checkDetailsAgainstDb(details, db);
+    if (problems.length > 0) throw new Error(`details.json doesn't match the database:\n  ${problems.join("\n  ")}`);
+    detailChecks = checkDetails(db, createDetails(details));
+    const out: DetailsFileJson = { ...details, db_md5: meta.dbMd5 };
+    const text = JSON.stringify(out);
+    files.set("details.json", text);
+    const labels = detailChecks.length;
+    manifest.details = {
+      ...describe("details.json", text),
+      format_version: details.format_version,
+      labels,
+      positions: Object.keys(details.positions).length,
+      transitions: Object.keys(details.transitions).length,
+    };
+  }
   files.set("manifest.json", `${JSON.stringify(manifest, null, 2)}\n`);
-  return { index, manifest, files };
+  return { index, manifest, files, detailChecks };
 }

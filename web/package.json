@@ -23,6 +23,8 @@
     "export": "node scripts/export.ts",
     "ids": "node scripts/ids.ts",
     "ids:check": "node scripts/ids.ts --check",
+    "details:check": "node scripts/details.ts check",
+    "details:propose": "node scripts/details.ts propose",
     "cf:prepare": "../scripts/cf-prepare.sh",
     "cf:dev": "wrangler dev --config ../cloudflare/wrangler.toml --port 8787",
     "cf:deploy": "wrangler deploy --config ../cloudflare/wrangler.toml"
