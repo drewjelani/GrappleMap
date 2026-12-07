@@ -1,6 +1,7 @@
 import {
   BACKGROUND_COLOR,
   DEFAULT_VIEW,
+  detailOverlay,
   framesHeadHeight,
   Joint,
   lerpPose,
@@ -8,14 +9,16 @@ import {
   ORBIT_LIMITS,
   type Pose,
   playbackDuration,
+  playbackProgress,
   poseHeadHeight,
+  type ResolvedDetail,
   samplePlayback,
   smoothingFactor,
   type View,
   viewCamera,
 } from "@grapplemap/data";
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef } from "react";
 import {
   BufferGeometry,
@@ -27,6 +30,7 @@ import {
   TOUCH,
   Vector3,
 } from "three";
+import { DetailMesh } from "./detailMesh.ts";
 import { FigureMesh } from "./figureMesh.ts";
 
 export interface GrappleMapSceneProps {
@@ -65,7 +69,24 @@ export interface GrappleMapSceneProps {
    * The caller may set `time` to seek. Reset to 0 when the frames change.
    */
   clock?: PlaybackClock;
+  /**
+   * The detail layer (opt-in): labels resolved for these frames (`resolveDetails` with the same
+   * target and mirroring), drawn as hand shapes, head and foot cues and contact markers while
+   * each label is active. Omit for the plain capsule figures.
+   */
+  details?: SceneDetails;
   children?: ReactNode;
+}
+
+/** See `GrappleMapSceneProps.details`. */
+export interface SceneDetails {
+  labels: readonly ResolvedDetail[];
+  /** Id of the label to highlight (its markers, hand, foot or head drawn in the highlight colour). */
+  highlight?: string | null;
+  /** Draw contact markers (default true). */
+  markers?: boolean;
+  /** Draw a nose cue on each head, showing which way the face points (default true). */
+  heads?: boolean;
 }
 
 /** See `GrappleMapSceneProps.clock`. */
@@ -73,6 +94,8 @@ export interface PlaybackClock {
   time: number;
   duration: number;
 }
+
+const NONE: ReadonlySet<number> = new Set();
 
 // No `ONE`: OrbitControls ignores one-finger touches (the browser scrolls the page instead).
 const SCROLL_TOUCHES = { TWO: TOUCH.DOLLY_ROTATE };
@@ -108,11 +131,19 @@ export function GrappleMapScene({
   touchScroll = false,
   resetKey,
   clock,
+  details,
   children,
 }: GrappleMapSceneProps) {
   const first = frames[0];
   const figure = useMemo(() => (first ? new FigureMesh(first) : null), [first]);
   useEffect(() => () => figure?.dispose(), [figure]);
+  const withDetails = details !== undefined;
+  const detailMesh = useMemo(() => (withDetails ? new DetailMesh() : null), [withDetails]);
+  useEffect(() => () => detailMesh?.dispose(), [detailMesh]);
+  const invalidate = useThree((s) => s.invalidate);
+  // A static pose renders on demand: redraw when the labels or the highlight change.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these props only trigger a redraw
+  useEffect(() => invalidate(), [details?.labels, details?.highlight, details?.markers, invalidate]);
 
   const camera = useMemo(() => viewCamera(view, framesHeadHeight(frames)), [view, frames]);
   const cameraRef = useRef<ThreePerspectiveCamera>(null);
@@ -168,6 +199,20 @@ export function GrappleMapScene({
     if (total > 0) time.time = loop ? ((time.time % total) + total) % total : Math.min(Math.max(time.time, 0), total);
     const ideal = samplePlayback(frames, time.time, { loop });
     s.drawn = s.drawn ? lerpPose(s.drawn, ideal, smoothingFactor(dtMs)) : ideal;
+    if (details && detailMesh) {
+      const progress = frames.length > 1 ? playbackProgress(frames.length, time.time) : null;
+      const overlay = detailOverlay(s.drawn, details.labels, progress, details.highlight ?? null);
+      for (const p of [0, 1] as const) {
+        const hide = new Set<number>();
+        for (const h of overlay.hands)
+          if (h.player === p) hide.add(h.side === "left" ? Joint.LeftFingers : Joint.RightFingers);
+        figure.hideJoints(p, hide);
+      }
+      detailMesh.update(s.drawn, overlay, { markers: details.markers ?? true, heads: details.heads ?? true });
+    } else {
+      figure.hideJoints(0, NONE);
+      figure.hideJoints(1, NONE);
+    }
     figure.update(s.drawn);
     const cam = cameraRef.current;
     if (follow && cam) {
@@ -212,6 +257,7 @@ export function GrappleMapScene({
       <pointLight position={[-2, 2, -2]} intensity={6} decay={2} />
       {grid && <lineSegments geometry={gridGeometry} material={gridMaterial} />}
       {figure && <primitive object={figure.group} />}
+      {detailMesh && <primitive object={detailMesh.group} />}
       {children}
     </>
   );

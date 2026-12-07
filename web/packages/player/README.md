@@ -37,20 +37,26 @@ and easing (`PLAYBACK_TIMING`).
   `follow?` (false; the camera glides after the players, for long `steps`), `touchScroll?` (false;
   on touch screens one finger scrolls the page and two fingers orbit/zoom), `resetKey?` (change it
   to put the camera back), `clock?: PlaybackClock` (`{ time, duration }` in ms, shared with the
-  caller for scrubbers: read it, or set `time` to seek), `className?`, `style?`.
+  caller for scrubbers: read it, or set `time` to seek), `className?`, `style?`. Detail layer
+  (opt-in, [doc/details-format.md](../../../doc/details-format.md)): `details?: DetailsDb`
+  draws the labels of the position or transition (hand shapes, head and foot cues, contact
+  markers), `highlightDetail?: string | null` (a label id, drawn green), `detailMarkers?` (true).
 - `GrappleMapPose(props)` — static pose, `frameloop="demand"` (no render loop while idle).
   Props: `db`; `position: PositionId` or `pose: Pose`; `view?`, `controls?`, `touchScroll?`,
-  `resetKey?`, `className?`, `style?`.
+  `resetKey?`, `className?`, `style?`, and the detail props (positions only).
 - `GrappleMapScene(props)` — the scene without a canvas, for use inside your own `<Canvas>` or
   a drei `<View>`: `frames: readonly Pose[]`, `view?`, `playing?`, `speed?`, `loop?`,
   `controls?`, `follow?` (false), `grid?` (true), `background?: string | null` (white; null = none),
-  `makeDefaultCamera?` (true), `children?`.
+  `makeDefaultCamera?` (true), `details?: SceneDetails` (`{ labels: ResolvedDetail[], highlight?,
+  markers?, heads? }`, from `resolveDetails` for the same frames), `children?`.
 - `useGrappleMapFrames(db, target, view, { load = true }): Pose[]` — memoized `playbackFrames`
   for `{ kind: "position" | "transition" | "steps" | "pose", … }`, with `view.mirror` applied.
   Loads the transitions' frames lazily; until they are there (or with `load: false`) it returns
   one still (`playbackPreview`: the start position as the transition begins).
 - `FigureMesh` — the underlying three.js object (`new FigureMesh(pose)`, `.group`,
-  `.update(pose)`, `.dispose()`), if you need the figures outside React.
+  `.update(pose)`, `.hideJoints(player, joints)`, `.dispose()`), if you need the figures outside
+  React. `DetailMesh` (`.update(pose, detailOverlay(…), { markers, heads })`) is the detail
+  layer's, with `DETAIL_COLORS`.
 
 ## Many small instances (search thumbnails)
 

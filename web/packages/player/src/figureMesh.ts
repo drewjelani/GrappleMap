@@ -63,16 +63,21 @@ class PlayerMesh {
     this.joints.frustumCulled = false;
   }
 
+  /** Joints drawn with zero size, with the segments ending there (see `FigureMesh.hideJoints`). */
+  hidden: ReadonlySet<number> = new Set();
+
   update(player: readonly Vec3[]): void {
     let h = 0;
     for (const s of VISIBLE) {
       const from = player[s.from] as Vec3;
       const to = player[s.to] as Vec3;
       const mid: Vec3 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
-      const rFrom = JOINT_RADII[s.from] ?? 0;
-      const rTo = JOINT_RADII[s.to] ?? 0;
-      this.writeHalf(h++, from, mid, rFrom, s.midRadius);
-      this.writeHalf(h++, mid, to, s.midRadius, rTo);
+      const gone = this.hidden.has(s.from) || this.hidden.has(s.to);
+      const rFrom = gone ? 0 : (JOINT_RADII[s.from] ?? 0);
+      const rTo = gone ? 0 : (JOINT_RADII[s.to] ?? 0);
+      const rMid = gone ? 0 : s.midRadius;
+      this.writeHalf(h++, from, mid, rFrom, rMid);
+      this.writeHalf(h++, mid, to, rMid, rTo);
     }
     const geo = this.tubes.geometry;
     (geo.getAttribute("position") as BufferAttribute).needsUpdate = true;
@@ -80,7 +85,7 @@ class PlayerMesh {
 
     for (let j = 0; j < JOINT_COUNT; j++) {
       const p = player[j] as Vec3;
-      const r = JOINT_RADII[j] ?? 0;
+      const r = this.hidden.has(j) ? 0 : (JOINT_RADII[j] ?? 0);
       this.matrix.makeScale(r, r, r).setPosition(p[0], p[1], p[2]);
       this.joints.setMatrixAt(j, this.matrix);
     }
@@ -177,6 +182,15 @@ export class FigureMesh {
   update(pose: Pose): void {
     this.players[0].update(pose[0]);
     this.players[1].update(pose[1]);
+  }
+
+  /**
+   * Don't draw these joints of a player, nor the segments ending at them (until changed; takes
+   * effect at the next `update`). The detail layer hides a hand's Fingers joint when it draws
+   * real fingers there.
+   */
+  hideJoints(player: 0 | 1, joints: ReadonlySet<number>): void {
+    this.players[player].hidden = joints;
   }
 
   dispose(): void {

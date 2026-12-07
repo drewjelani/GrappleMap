@@ -1,15 +1,18 @@
 import {
   DEFAULT_VIEW,
+  type DetailsDb,
   type GrappleMapDb,
+  type PlaybackTarget,
   type Pose,
   type PositionId,
+  resolveDetails,
   type Step,
   type TransitionId,
   type View,
 } from "@grapplemap/data";
 import { Canvas } from "@react-three/fiber";
-import type { CSSProperties } from "react";
-import { GrappleMapScene, type PlaybackClock } from "./GrappleMapScene.tsx";
+import { type CSSProperties, useMemo } from "react";
+import { GrappleMapScene, type PlaybackClock, type SceneDetails } from "./GrappleMapScene.tsx";
 import { useGrappleMapFrames } from "./useGrappleMapFrames.ts";
 
 interface CommonProps {
@@ -24,6 +27,37 @@ interface CommonProps {
   resetKey?: unknown;
   className?: string;
   style?: CSSProperties;
+  /**
+   * Detail labels (details.json) to draw on what is shown: hand shapes, head and foot cues and
+   * contact markers (opt-in; omit for the plain figures). Positions and single transitions only.
+   */
+  details?: DetailsDb;
+  /** Id of a label to highlight. */
+  highlightDetail?: string | null;
+  /** Draw contact markers (default true). */
+  detailMarkers?: boolean;
+}
+
+/** `SceneDetails` for a target as shown (null without `details`). */
+function useSceneDetails(
+  db: GrappleMapDb,
+  target: PlaybackTarget | null,
+  view: View,
+  frames: readonly Pose[],
+  props: Pick<CommonProps, "details" | "highlightDetail" | "detailMarkers">,
+): SceneDetails | undefined {
+  const { details, highlightDetail = null, detailMarkers = true } = props;
+  const key = target ? JSON.stringify(target) : "";
+  // `frames` changes when the keyframes arrive, which can change the orientation used.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` captures the target's content
+  const labels = useMemo(
+    () => (details && target ? resolveDetails(db, details, target, { mirror: view.mirror }) : null),
+    [db, details, key, view.mirror, frames],
+  );
+  return useMemo(
+    () => (labels ? { labels, highlight: highlightDetail, markers: detailMarkers } : undefined),
+    [labels, highlightDetail, detailMarkers],
+  );
 }
 
 /** Exactly one of `transition`, `position` or `steps` selects what to play. */
@@ -55,10 +89,12 @@ export function GrappleMapPlayer(props: GrappleMapPlayerProps) {
         ? ({ kind: "transition", transition: props.transition, reverse: props.reverse ?? false } as const)
         : ({ kind: "position", position: props.position } as const);
   const frames = useGrappleMapFrames(db, target, view);
+  const details = useSceneDetails(db, target, view, frames, props);
   return (
     <Canvas className={props.className} style={props.style} dpr={[1, 2]}>
       <GrappleMapScene
         frames={frames}
+        details={details}
         view={view}
         playing={playing}
         speed={speed}
@@ -87,10 +123,13 @@ export function GrappleMapPose(props: GrappleMapPoseProps) {
     props.pose !== undefined ? { kind: "pose", pose: props.pose } : { kind: "position", position: props.position },
     view,
   );
+  const target = props.position !== undefined ? ({ kind: "position", position: props.position } as const) : null;
+  const details = useSceneDetails(db, target, view, frames, props);
   return (
     <Canvas className={props.className} style={props.style} dpr={[1, 2]} frameloop="demand">
       <GrappleMapScene
         frames={frames}
+        details={details}
         view={view}
         playing={false}
         controls={controls}
