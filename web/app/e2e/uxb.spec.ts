@@ -135,7 +135,7 @@ test("first paint: the header, search box and chips show before the data, with p
   const held = new Promise<void>((r) => {
     release = r;
   });
-  await page.route("**/data/v2/index.json", async (route) => {
+  await page.route("**/data/v2/index.*.json", async (route) => {
     await held;
     await route.continue();
   });

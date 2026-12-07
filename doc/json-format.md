@@ -30,7 +30,9 @@ A client loads `index.json` first. That is enough for search, position pages, gr
 pictures of every position and of every transition's start. It then fetches a transition's
 frames file when it plays it. Frames file names contain a content hash, so a given URL never
 changes and can be cached forever; `index.json` and `manifest.json` keep their names and change
-with the data.
+with the data. (The site's app itself loads copies named `index.<hash>.json` and
+`details.<hash>.json`, hash = the first 8 hex digits of the file's `sha256` in `manifest.json`,
+which it caches forever. They are not part of the export; use the stable names.)
 
 Why one file per transition, base62-encoded: a page plays a handful of transitions at a time,
 scattered over the database, so chunks would mostly download frames nobody asked for, while a

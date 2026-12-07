@@ -29,10 +29,15 @@ export function useDetails(): DetailsDb {
   return useContext(DbContext).details;
 }
 
-/** Where the export lives, relative to the app (`npm run data` writes it there; index.html preloads it). */
-export const INDEX_URL = `${import.meta.env.BASE_URL}data/v2/index.json`;
+/**
+ * Where the export lives, relative to the app (`npm run data` writes it there; index.html preloads
+ * the index). The app loads content-addressed copies (index.<hash>.json, details.<hash>.json; names
+ * set at build time, see vite.config.ts and export-data.ts) so they can be cached forever; the
+ * frames files are found relative to the index, next to it.
+ */
+export const INDEX_URL = `${import.meta.env.BASE_URL}data/v2/${import.meta.env.VITE_INDEX_FILE ?? "index.json"}`;
 /** The export's detail labels (doc/details-format.md), loaded after the index. */
-export const DETAILS_URL = `${import.meta.env.BASE_URL}data/v2/details.json`;
+export const DETAILS_URL = `${import.meta.env.BASE_URL}data/v2/${import.meta.env.VITE_DETAILS_FILE ?? "details.json"}`;
 
 /**
  * index.json's size (from the export's manifest, at build time; see vite.config.ts), for the

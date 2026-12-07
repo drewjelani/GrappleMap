@@ -45,9 +45,16 @@ Search ranking, stopwords and typo tolerance are `rankedSearch` / `suggestCorrec
 ## First paint
 
 The header, the search box and the "Start from" chips are in the main chunk and render before the
-database arrives; `index.html` preloads `data/v2/index.json` so it downloads in parallel with the
-scripts, and a progress bar (index size from the export manifest, at build time) stands in for the
+database arrives; `index.html` preloads the index so it downloads in parallel with the scripts,
+and a progress bar (index size from the export manifest, at build time) stands in for the
 results. The results, the other pages and three.js load as separate chunks.
+
+The app loads content-addressed copies of the index and the detail labels,
+`data/v2/index.<hash>.json` and `data/v2/details.<hash>.json` (hash = the first 8 hex digits of
+the file's SHA-256 in `manifest.json`): `export-data.ts` writes them next to the export and
+`vite.config.ts` bakes their names into the build and the preload, so they are cached forever
+(`cloudflare/_headers`). The stable `index.json` and `details.json` are still served, for
+external users of the published data.
 
 ## Players, colours and touch
 

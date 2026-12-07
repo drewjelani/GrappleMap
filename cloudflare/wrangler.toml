@@ -5,7 +5,8 @@
 # dist/grapplemap/. scripts/cf-prepare.sh builds that layout from the React app (web/app, which
 # includes the v2 export under data/v2/) and the editor bundle (scripts/editor-key.sh):
 #   /grapplemap/            the app (search, position/<id>, move/<id>, composer/, explorer/)
-#   /grapplemap/data/v2/    export v2 (index.json, manifest.json, frames-all.json, frames/)
+#   /grapplemap/data/v2/    export v2 (index.json, manifest.json, frames-all.json, frames/,
+#                           details.json) + the app's index.<hash>.json, details.<hash>.json
 #   /grapplemap/editor/     the wasm editor (unchanged)
 # dist/_redirects (from cloudflare/_redirects) rewrites the app's routes to its index.html and
 # redirects the retired /grapplemap/legacy/ pages; dist/_headers sets caching.

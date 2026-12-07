@@ -125,7 +125,37 @@ test("caching: content-addressed files are immutable, the rest revalidates", asy
   if (!asset) throw new Error("no hashed asset in index.html");
   expect((await request.get(asset)).headers()["cache-control"]).toBe(immutable);
 
-  for (const p of ["./", "data/v2/index.json", "data/v2/manifest.json", "editor/libgrapplemap.wasm", "REVISION"]) {
+  // The app loads (and index.html preloads) content-addressed copies of index.json and
+  // details.json (web/app/export-data.ts): same bytes, immutable. The stable names stay, for
+  // external users of the published data, and revalidate.
+  const manifest = (await (await request.get("data/v2/manifest.json")).json()) as {
+    index: { sha256: string };
+    details: { sha256: string };
+  };
+  const hashedIndex = `data/v2/index.${manifest.index.sha256.slice(0, 8)}.json`;
+  const hashedDetails = `data/v2/details.${manifest.details.sha256.slice(0, 8)}.json`;
+  expect(html).toContain(`<link rel="preload" href="/grapplemap/${hashedIndex}"`);
+  for (const [hashed, stable] of [
+    [hashedIndex, "data/v2/index.json"],
+    [hashedDetails, "data/v2/details.json"],
+  ] as const) {
+    const r = await request.get(hashed);
+    expect(r.status(), hashed).toBe(200);
+    expect(r.headers()["content-type"], hashed).toContain("json");
+    expect(r.headers()["cache-control"], hashed).toBe(immutable);
+    expect(await r.body(), hashed).toEqual(await (await request.get(stable)).body());
+  }
+  // A hash that isn't there is a 404 (no HTML fallback).
+  expect((await request.get("data/v2/index.00000000.json")).status()).toBe(404);
+
+  for (const p of [
+    "./",
+    "data/v2/index.json",
+    "data/v2/details.json",
+    "data/v2/manifest.json",
+    "editor/libgrapplemap.wasm",
+    "REVISION",
+  ]) {
     const r = await request.get(p);
     expect(r.status(), p).toBe(200);
     expect(r.headers()["cache-control"] ?? "", p).not.toContain("immutable");
