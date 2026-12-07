@@ -10,7 +10,8 @@ name: ci
 #            grapplemap.sqlite; build packages + demo + app; demo
 #            e2e (vite preview); lay out cloudflare/dist (app + data/v2 + editor/); app + site e2e
 #            against `wrangler dev`; `wrangler deploy --dry-run` (and check there are no bindings).
-# Pushes to master also deploy to Cloudflare and refresh the rolling `data-latest` release.
+# Pushes to master also deploy to Cloudflare, refresh the rolling `data-latest` release and prune
+# `editor-builds` assets no branch head references (editor-prune).
 
 on:
   push:
@@ -45,9 +46,9 @@ jobs:
       EDITOR_KEY: ${{ needs.editor.outputs.key }}
       GM_JSON: ${{ github.workspace }}/out/editor-bundle/tojson/grapplemap.json
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -71,7 +72,7 @@ jobs:
       # published editor-<key>.tar.gz.
       - name: Editor bundle (built in this run)
         if: needs.editor.outputs.built == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: editor-bundle
           path: out
@@ -128,7 +129,7 @@ jobs:
           fi
 
       - name: Upload site + data
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: site
           path: |
@@ -139,7 +140,7 @@ jobs:
 
       - name: Upload test artifacts on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-failure
           path: |
@@ -166,7 +167,7 @@ jobs:
       group: data-latest-release
       cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: site
@@ -190,3 +191,40 @@ jobs:
           gh release create data-latest grapplemap-v2.tar.gz "$v2/index.json" "$v2/manifest.json" \
             "$v2/frames-all.json" "$v2/details.json" site/out/grapplemap.sqlite \
             --target "$GITHUB_SHA" --title "Data (latest master)" --notes "$notes" --latest=false
+
+  # The `editor-builds` release gets one asset per editor key and nothing removed them. After a
+  # master deploy, delete every editor-<key>.tar.gz that no branch head references (the key of
+  # each origin branch's head, scripts/editor-key.sh). Safe: a run whose key was pruned just
+  # rebuilds it (editor.yml), and deployed sites don't download from the release.
+  editor-prune:
+    needs: [editor, site]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: editor-builds-prune
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Delete unreferenced editor builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KEEP: ${{ needs.editor.outputs.key }}
+        run: |
+          keys=$( (echo "$KEEP"; git for-each-ref --format='%(objectname)' refs/remotes/origin \
+            | while read -r rev; do scripts/editor-key.sh "$rev"; done) | sort -u)
+          echo "Referenced editor keys:" | tee -a "$GITHUB_STEP_SUMMARY"
+          sed 's/^/- editor-/; s/$/.tar.gz/' <<< "$keys" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release view editor-builds --json assets --jq '.assets[].name' | while read -r asset; do
+            key=${asset#editor-}; key=${key%.tar.gz}
+            if [[ "$asset" == editor-*.tar.gz ]] && ! grep -qx "$key" <<< "$keys"; then
+              echo "Deleting $asset" | tee -a "$GITHUB_STEP_SUMMARY"
+              gh release delete-asset editor-builds "$asset" --yes
+            fi
+          done

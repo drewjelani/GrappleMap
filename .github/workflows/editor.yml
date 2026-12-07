@@ -5,7 +5,8 @@ name: editor
 # parity tests. Its output is versioned by the editor key (scripts/editor-key.sh: a hash of the
 # Dockerfile, GrappleMap.txt, CMake files, src/ and the round-trip test; the editor preloads
 # GrappleMap.txt, so a database change is an editor change) and published as the asset
-# `editor-<key>.tar.gz` on the prerelease `editor-builds`. Assets are immutable: never replaced.
+# `editor-<key>.tar.gz` on the prerelease `editor-builds`. Assets are immutable: never replaced
+# (ci.yml editor-prune deletes, after a master deploy, the ones no branch head references).
 #
 # ci.yml calls this on every run. It only builds when no asset exists for the checkout's key, so
 # web-only changes never rebuild the editor, a src/ (or GrappleMap.txt, CMake, Dockerfile) change
@@ -51,7 +52,7 @@ jobs:
       key: ${{ steps.key.outputs.key }}
       published: ${{ steps.key.outputs.published }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Editor key, and is it published?
         id: key
@@ -79,13 +80,13 @@ jobs:
     env:
       KEY: ${{ needs.key.outputs.key }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       # Target `editor` depends on `test`, so this also runs the round-trip test.
       - name: Build the editor + round-trip test (docker target `editor`)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           target: editor
@@ -107,7 +108,7 @@ jobs:
           sha256sum "out/editor-$KEY.tar.gz" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "built=true" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: editor-bundle
           path: out/editor-${{ env.KEY }}.tar.gz
