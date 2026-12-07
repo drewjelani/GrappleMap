@@ -1,0 +1,3343 @@
+{
+  "format": "grapplemap-details",
+  "format_version": 1,
+  "license": "Public domain, like GrappleMap.txt (see LICENSE).",
+  "positions": {
+    "p_66r2yn4n": [
+      {
+        "id": "l_rrxv69fx",
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "modifiers": [
+          "mat_side",
+          "low"
+        ],
+        "note": "Head down on the mat beside the trapped arm, pinning it against bottom's neck.",
+        "confidence": 0.8,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_wq7v907x",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The choking arm goes around the back of bottom's neck.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_jw4m460m",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "gable",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Hands joined to close the choke (gable or palm-to-palm; some finish with a biceps grip instead).",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_kpd1rfv4",
+        "player": "bottom",
+        "part": {
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "neck"
+        },
+        "note": "The trapped arm: bottom's own shoulder closes one side of the neck.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_kdqdx5ne": [
+      {
+        "id": "l_rrkk62y3",
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "modifiers": [
+          "mat_side",
+          "low"
+        ],
+        "note": "Head down on the mat beside the trapped arm, pinning it against bottom's neck.",
+        "confidence": 0.8,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_8bz1r5ta",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The choking arm goes around the back of bottom's neck.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_pn3e01k2",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "gable",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Hands joined to close the choke (gable or palm-to-palm; some finish with a biceps grip instead).",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_8knd9ys7",
+        "player": "bottom",
+        "part": {
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "neck"
+        },
+        "note": "The trapped arm: bottom's own shoulder closes one side of the neck.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_43rw0pcw": [
+      {
+        "id": "l_g7hbnybg",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "post",
+        "target": {
+          "kind": "mat"
+        },
+        "note": "Hands posted wide for base.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_5njdk2ns",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "frame",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "waist"
+        },
+        "note": "Hands on top's hips to stop them climbing higher.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_0q8ddjfv": [
+      {
+        "id": "l_t3ynks7z",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "Head and arm: the arm goes under bottom's head.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_gh2ce62g",
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "head"
+        },
+        "modifiers": [
+          "ear_to_ear"
+        ],
+        "note": "Head down next to bottom's head, trapping the arm between them.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_qbfyjtbm",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "gable",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "confidence": 0.45,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_1rfvehe2": [
+      {
+        "id": "l_6qxjcd6p",
+        "player": "top",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "left"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "note": "Hook in: heel inside bottom's thigh, not crossed (crossed feet invite a foot lock).",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_megnfgte",
+        "player": "top",
+        "part": {
+          "region": "foot",
+          "side": "right"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "right"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_51zpdttb",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "seatbelt",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Seatbelt: one arm over the shoulder, one under the armpit, hands joined on bottom's chest.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_hkj6fwxt",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "overhook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "shoulder",
+          "side": "left"
+        },
+        "note": "The seatbelt's top arm, over the shoulder (the choking arm).",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_xev361n8",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "underhook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "armpit",
+          "side": "right"
+        },
+        "note": "The seatbelt's bottom arm, under the armpit.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_6qm4pr63",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "two_on_one",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "forearm",
+          "side": "left"
+        },
+        "note": "Both hands on the choking arm to stop the choke.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_esgszza2": [
+      {
+        "id": "l_z42vgz70",
+        "player": "top",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "left"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "note": "Hook in: heel inside bottom's thigh, not crossed (crossed feet invite a foot lock).",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_tsr20bxa",
+        "player": "top",
+        "part": {
+          "region": "foot",
+          "side": "right"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "right"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_8wcztneq",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "seatbelt",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Seatbelt: one arm over the shoulder, one under the armpit, hands joined on bottom's chest.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_nm9vn9nj": [
+      {
+        "id": "l_pg1n56wh",
+        "player": "top",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "left"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "note": "Hook in: heel inside bottom's thigh, not crossed (crossed feet invite a foot lock).",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_545vk3d9",
+        "player": "top",
+        "part": {
+          "region": "foot",
+          "side": "right"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "right"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_1q29bekf",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "seatbelt",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Seatbelt: one arm over the shoulder, one under the armpit, hands joined on bottom's chest.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_pck8wchg": [
+      {
+        "id": "l_495dgrw8",
+        "player": "top",
+        "part": {
+          "region": "foot",
+          "side": "right"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "right"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_3fg0rpnk",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "seatbelt",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Seatbelt: one arm over the shoulder, one under the armpit, hands joined on bottom's chest.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_parvhehh",
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "head",
+          "side": "right"
+        },
+        "modifiers": [
+          "ear_to_ear"
+        ],
+        "note": "Head tight to bottom's head so they can't turn into you.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_9cb7tyn9",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "two_on_one",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "forearm",
+          "side": "left"
+        },
+        "note": "Hand fighting: both hands on one arm.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_gwnn3k4y": [
+      {
+        "id": "l_p156a4w5",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "seatbelt",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Seatbelt: one arm over the shoulder, one under the armpit, hands joined on bottom's chest.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_qy1r463h": [
+      {
+        "id": "l_rs86ne1x",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The choking arm: elbow under the chin, forearm and biceps on the sides of the neck.",
+        "confidence": 0.8,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_7ydhvfm2",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "bicep_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "upper_arm",
+          "side": "right"
+        },
+        "note": "The choking hand holds the other arm's biceps.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_et6qrf7h",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "head"
+        },
+        "note": "The other hand goes behind (or on top of) the head to close the choke.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_sthr8zac",
+        "player": "top",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "note": "Bottom's arm is trapped under top's leg, so it can't defend the choke.",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_230b19er": [
+      {
+        "id": "l_mdga3080",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The choking arm: elbow under the chin, forearm and biceps on the sides of the neck.",
+        "confidence": 0.8,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_kjhx97v5",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "bicep_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "note": "The choking hand holds the other arm's biceps.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_0qrn946r",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "head"
+        },
+        "note": "The other hand goes behind (or on top of) the head to close the choke.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_3e8bm2w3",
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "head"
+        },
+        "modifiers": [
+          "ear_to_ear"
+        ],
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_5gp20z68": [
+      {
+        "id": "l_51e9dhyw",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The choking arm: elbow under the chin, forearm and biceps on the sides of the neck.",
+        "confidence": 0.8,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_3q3t7b1a",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "bicep_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "upper_arm",
+          "side": "right"
+        },
+        "note": "The choking hand holds the other arm's biceps.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_da9j3gft",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "head"
+        },
+        "note": "The other hand goes behind (or on top of) the head to close the choke.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_1v6rvw81": [
+      {
+        "id": "l_zb16432x",
+        "player": "bottom",
+        "part": {
+          "region": "leg",
+          "side": "both"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "waist"
+        },
+        "note": "Closed guard: legs around the waist, ankles crossed behind the back.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_af9za7nc",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "forearm",
+          "side": "right"
+        },
+        "note": "Controlling top's arms (in the gi: sleeve grips).",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_8hn1bgvj",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "forearm",
+          "side": "left"
+        },
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_88q5g37j",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "post",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "waist"
+        },
+        "note": "Hands on bottom's hips to keep posture.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_ct8qb40e": [
+      {
+        "id": "l_y82rfvnb",
+        "player": "bottom",
+        "part": {
+          "region": "leg",
+          "side": "both"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "waist"
+        },
+        "note": "Closed guard: legs around the waist, ankles crossed behind the back.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_vhk8wtnr",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "collar_tie",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "Pulling the head down to break top's posture.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_k7bw1may",
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "chest"
+        },
+        "modifiers": [
+          "low"
+        ],
+        "note": "Posture broken: top's head is below the shoulders, on bottom's chest.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_0cqt8e09": [
+      {
+        "id": "l_kvata27q",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "Kimura: one hand on the wrist…",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_gssfc0bf",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "wrist",
+          "side": "left"
+        },
+        "note": "…the other arm over (or under) their arm, holding your own wrist: the figure-four grip.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_cnhdqs8v": [
+      {
+        "id": "l_6fmhc3te",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "Kimura: one hand on the wrist…",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_qh51b0ch",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "wrist",
+          "side": "left"
+        },
+        "note": "…the other arm over (or under) their arm, holding your own wrist: the figure-four grip.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_yav1fzch",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "post",
+        "target": {
+          "kind": "mat"
+        },
+        "note": "Top posted a hand: the arm bottom attacks.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_v18v49m3": [
+      {
+        "id": "l_a7hwjg9r",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "left"
+        },
+        "note": "Kimura: one hand on the wrist…",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_bn1kn5x3",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "…the other arm over (or under) their arm, holding your own wrist: the figure-four grip.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_4eqh0x6h": [
+      {
+        "id": "l_vn1scm12",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "left"
+        },
+        "note": "Kimura: one hand on the wrist…",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_f6b4x6qc",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "…the other arm over (or under) their arm, holding your own wrist: the figure-four grip.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_nbpkj7mm": [
+      {
+        "id": "l_ab6zr18a",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "left"
+        },
+        "note": "Kimura: one hand on the wrist…",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_7n7eqkg4",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "…the other arm over (or under) their arm, holding your own wrist: the figure-four grip.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_s92y91q9": [
+      {
+        "id": "l_yazkkf3j",
+        "player": "bottom",
+        "part": {
+          "region": "leg",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "Shin across the back of the neck, on the side of top's arm that is out.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_57ak22xr",
+        "player": "bottom",
+        "part": {
+          "region": "knee",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "ankle",
+          "side": "right"
+        },
+        "note": "The lock: the back of the other knee over the ankle (figure four with the legs).",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_5g4ktgvg",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "inside",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "both"
+        },
+        "note": "One arm in, one arm out: top's own shoulder closes the other side of the neck.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_sv8kgzmc",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "head"
+        },
+        "note": "Pulling the head down to tighten.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_57kcwq4z": [
+      {
+        "id": "l_kn56nnkb",
+        "player": "bottom",
+        "part": {
+          "region": "leg",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The leg goes over the shoulder of the arm that is out.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_dkkns9ng",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "left"
+        },
+        "note": "Controlling the wrist to get one arm in and one out.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_hxk219zm",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "inside",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "both"
+        },
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_kmxsd9z9": [
+      {
+        "id": "l_awg6t3g1",
+        "player": "top",
+        "part": {
+          "region": "forearm",
+          "side": "left"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "face"
+        },
+        "note": "Crossface: the forearm turns bottom's face away so they can't turn in.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_eq44hj4q",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "underhook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "arm",
+          "side": "left"
+        },
+        "note": "Underhook on the far arm.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_44bey0az",
+        "player": "top",
+        "part": {
+          "region": "knee",
+          "side": "right"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "hip",
+          "side": "right"
+        },
+        "note": "Knee tight to the near hip to stop bottom recovering guard.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_j42w1pxe",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "frame",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "A frame on the neck to make space.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_w9mmd6dz": [
+      {
+        "id": "l_7sm5vjyp",
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "right"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "note": "Butterfly hook: instep inside the thigh, to lift.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_kbs05ewf",
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "right"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "left"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_prt6qm6q",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "right"
+        },
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_w09e4f9n",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "post",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "knee",
+          "side": "left"
+        },
+        "note": "Hands on the knees to block the hooks.",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_m1zj4310": [
+      {
+        "id": "l_b52xfgjv",
+        "player": "bottom",
+        "part": {
+          "region": "shin",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "right"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "note": "Butterfly hook: instep inside the thigh, to lift.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_dhq7wbvk",
+        "player": "bottom",
+        "part": {
+          "region": "shin",
+          "side": "right"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "left"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_j9vfag1k",
+        "player": "bottom",
+        "part": {
+          "region": "arm",
+          "side": "both"
+        },
+        "relation": "underhook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "armpit",
+          "side": "both"
+        },
+        "note": "Double unders.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_72we3f13",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "gable",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Hands locked behind top's back.",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_3dy93zay": [
+      {
+        "id": "l_f2bgezf2",
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "right"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "note": "De la Riva hook: the leg wraps the outside of top's lead leg and the foot hooks inside the thigh.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_0xmb0ghq",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "ankle",
+          "side": "right"
+        },
+        "note": "Same-side ankle grip.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_cns2dgn8",
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "right"
+        },
+        "relation": "post",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "hip",
+          "side": "right"
+        },
+        "note": "The other foot on the hip for distance.",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_7ej98bp2": [
+      {
+        "id": "l_rjetdb8z",
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "right"
+        },
+        "relation": "post",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "hip",
+          "side": "left"
+        },
+        "note": "Single leg X: the outside foot on the far hip.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_620sjv6p",
+        "player": "bottom",
+        "part": {
+          "region": "leg",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "right"
+        },
+        "note": "The inside leg hooks behind the trapped leg.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_rv6j1x5s",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "shin",
+          "side": "right"
+        },
+        "note": "Hugging the trapped leg.",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_3zww43jn",
+        "player": "bottom",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "overhook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "upper_arm",
+          "side": "right"
+        },
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_8kemvevn": [
+      {
+        "id": "l_nh798yhr",
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "left"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "note": "X-guard: both feet on one leg, one behind the knee and one in front of the hip.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_vx6z8er8",
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "right"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "left"
+        },
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_b6wkxpq9": [
+      {
+        "id": "l_ej9tybcb",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "No-gi spider: wrist grips instead of sleeves.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_zn0vqakx",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "left"
+        },
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_38jm7tc2",
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "post",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "hip",
+          "side": "right"
+        },
+        "note": "Feet on the hips here (on the biceps in the classic spider guard).",
+        "confidence": 0.45,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_21jvfnmr": [
+      {
+        "id": "l_xxhwzbef",
+        "player": "top",
+        "part": {
+          "region": "knee",
+          "side": "right"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "stomach"
+        },
+        "note": "Knee on the belly, shin across, the other foot out wide for base.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_3darj5pj",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "frame",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "knee",
+          "side": "right"
+        },
+        "note": "Pushing the knee off to escape.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_5wym7c5x": [
+      {
+        "id": "l_6jz70fn4",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "head"
+        },
+        "note": "Head and arm from knee on belly.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_4649gb6c",
+        "player": "top",
+        "part": {
+          "region": "knee",
+          "side": "left"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "stomach"
+        },
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_8kx1hy3n": [
+      {
+        "id": "l_sjd5r73x",
+        "player": "top",
+        "part": {
+          "region": "chest"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "chest"
+        },
+        "note": "Chest on chest, hips low.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_4rvhs8am",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "frame",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "waist"
+        },
+        "note": "Frames on the hips to make space.",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_dnag4b0c": [
+      {
+        "id": "l_bxs3czdw",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "North-south choke: the arm around the neck, choking with the biceps.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_x21xvv7z",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "gable",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_5nx1e19z": [
+      {
+        "id": "l_mckwzxcx",
+        "player": "bottom",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "Arm-in guillotine: the arm around the neck with one of top's arms inside.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_k24sgxvv",
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "armpit",
+          "side": "right"
+        },
+        "note": "Top's head is under bottom's armpit.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_32zybfe7": [
+      {
+        "id": "l_16dj84x2",
+        "player": "bottom",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "Arm-out guillotine: only the head is inside.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_62wmh0zs": [
+      {
+        "id": "l_qpqkm8np",
+        "player": "bottom",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "Guillotine from guard.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_m502mrzb",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "gable",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_eg0vfbx2",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "Defending: pulling down on the choking wrist.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_p62bmrgp",
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "armpit",
+          "side": "right"
+        },
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_h89atrxv": [
+      {
+        "id": "l_9x86r07s",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "D'arce: the arm goes under the neck and through, over the far arm…",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_f9mpgjxw",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "bicep_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "note": "…and the hand grabs the other biceps.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_jn58b50m",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "back"
+        },
+        "note": "The free hand behind bottom's back or head.",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "p_19vw4rja": [
+      {
+        "id": "l_xjj87rgm",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "D'arce: the arm goes under the neck and through, over the far arm…",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_3mb4e0kj",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "bicep_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "note": "…and the hand grabs the other biceps.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ]
+  },
+  "transitions": {
+    "t_yktqhtv7": [
+      {
+        "id": "l_rg8zvwsm",
+        "frames": [
+          1,
+          2
+        ],
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "modifiers": [
+          "mat_side",
+          "low"
+        ],
+        "note": "Head down on the mat beside the trapped arm, pinning it against bottom's neck.",
+        "confidence": 0.8,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_q0th4zeh",
+        "frames": [
+          1,
+          2
+        ],
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The choking arm goes around the back of bottom's neck.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_fv0d6vm3",
+        "frames": [
+          1,
+          2
+        ],
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "gable",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Hands joined to close the choke (gable or palm-to-palm; some finish with a biceps grip instead).",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_x0aqr36y",
+        "frames": [
+          1,
+          2
+        ],
+        "player": "bottom",
+        "part": {
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "neck"
+        },
+        "note": "The trapped arm: bottom's own shoulder closes one side of the neck.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_hdrzkygm": [
+      {
+        "id": "l_ff666b64",
+        "frames": [
+          3,
+          4
+        ],
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "upper_arm",
+          "side": "right"
+        },
+        "modifiers": [
+          "mat_side",
+          "low"
+        ],
+        "note": "Head down on the mat beside the trapped arm, pinning it against bottom's neck.",
+        "confidence": 0.8,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_e7ry4tcz",
+        "frames": [
+          3,
+          4
+        ],
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The choking arm goes around the back of bottom's neck.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_5d4xnvq8",
+        "frames": [
+          3,
+          4
+        ],
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "gable",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Hands joined to close the choke (gable or palm-to-palm; some finish with a biceps grip instead).",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_bks02ez9",
+        "frames": [
+          3,
+          4
+        ],
+        "player": "bottom",
+        "part": {
+          "region": "upper_arm",
+          "side": "right"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "neck"
+        },
+        "note": "The trapped arm: bottom's own shoulder closes one side of the neck.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_m6ect6ry": [
+      {
+        "id": "l_skb09nz6",
+        "player": "top",
+        "part": {
+          "region": "head"
+        },
+        "relation": "head_position",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "modifiers": [
+          "mat_side",
+          "low"
+        ],
+        "note": "Head down on the mat beside the trapped arm, pinning it against bottom's neck.",
+        "confidence": 0.8,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_4ntbk2h1",
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The choking arm goes around the back of bottom's neck.",
+        "confidence": 0.75,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_gctndww3",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "gable",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Hands joined to close the choke (gable or palm-to-palm; some finish with a biceps grip instead).",
+        "confidence": 0.5,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_m9es56mk",
+        "player": "bottom",
+        "part": {
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "neck"
+        },
+        "note": "The trapped arm: bottom's own shoulder closes one side of the neck.",
+        "confidence": 0.7,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_vsttw62f": [
+      {
+        "id": "l_96z21j05",
+        "frames": [
+          3,
+          4
+        ],
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "seatbelt",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Seatbelt: one arm over the shoulder, one under the armpit, hands joined on bottom's chest.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_pa4fsfvx": [
+      {
+        "id": "l_ycpme5pf",
+        "frames": [
+          2,
+          3
+        ],
+        "player": "top",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "left"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "note": "The near hook goes in first.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_nvtdnefa",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "both"
+        },
+        "relation": "grip",
+        "grip": "seatbelt",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "hand",
+          "side": "both"
+        },
+        "note": "Seatbelt: one arm over the shoulder, one under the armpit, hands joined on bottom's chest.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_9qr7sdbd": [
+      {
+        "id": "l_sxex2eh0",
+        "frames": [
+          2,
+          4
+        ],
+        "player": "top",
+        "part": {
+          "region": "arm",
+          "side": "left"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "The choking arm: elbow under the chin, forearm and biceps on the sides of the neck.",
+        "confidence": 0.8,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_88rptk2g",
+        "frames": [
+          2,
+          4
+        ],
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "bicep_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "upper_arm",
+          "side": "right"
+        },
+        "note": "The choking hand holds the other arm's biceps.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_5pq4kpp1",
+        "frames": [
+          2,
+          4
+        ],
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "pressure",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "head"
+        },
+        "note": "The other hand goes behind (or on top of) the head to close the choke.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_q8h3k0zg": [
+      {
+        "id": "l_rbnja3fx",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "Kimura: one hand on the wrist…",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_dfjbfsr4",
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "wrist",
+          "side": "left"
+        },
+        "note": "…the other arm over (or under) their arm, holding your own wrist: the figure-four grip.",
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_672j820e": [
+      {
+        "id": "l_dxpyqe7e",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "left"
+        },
+        "note": "Kimura: one hand on the wrist…",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_kxt3wfrw",
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "…the other arm over (or under) their arm, holding your own wrist: the figure-four grip.",
+        "confidence": 0.6,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_pt11t8r3": [
+      {
+        "id": "l_q61r5a0t",
+        "frames": [
+          3,
+          4
+        ],
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "wrist_control",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "wrist",
+          "side": "left"
+        },
+        "note": "Kimura: one hand on the wrist…",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_zayz9m65",
+        "frames": [
+          3,
+          4
+        ],
+        "player": "top",
+        "part": {
+          "region": "hand",
+          "side": "left"
+        },
+        "relation": "grip",
+        "grip": "c_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "wrist",
+          "side": "right"
+        },
+        "note": "…the other arm over (or under) their arm, holding your own wrist: the figure-four grip.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_ety6xm0y": [
+      {
+        "id": "l_hbkjx8kz",
+        "frames": [
+          2,
+          3
+        ],
+        "player": "bottom",
+        "part": {
+          "region": "knee",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "ankle",
+          "side": "right"
+        },
+        "note": "Locking the triangle: knee pit over the ankle.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_3d9mqj47": [
+      {
+        "id": "l_we1tzahe",
+        "frames": [
+          5,
+          7
+        ],
+        "player": "bottom",
+        "part": {
+          "region": "leg",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "From the kimura threat, the leg swings over the shoulder.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_qzpyh4ms": [
+      {
+        "id": "l_pzkm09t1",
+        "frames": [
+          0,
+          3
+        ],
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "left"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "right"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "note": "Butterfly hook: instep inside the thigh, to lift.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_zghrv6pv",
+        "frames": [
+          0,
+          3
+        ],
+        "player": "bottom",
+        "part": {
+          "region": "foot",
+          "side": "right"
+        },
+        "relation": "hook",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "thigh",
+          "side": "left"
+        },
+        "modifiers": [
+          "inside"
+        ],
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_ckhfdzpa": [
+      {
+        "id": "l_ctew49p8",
+        "player": "bottom",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "confidence": 0.65,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ],
+    "t_adpgzksg": [
+      {
+        "id": "l_fq9nbvbp",
+        "frames": [
+          6,
+          8
+        ],
+        "player": "bottom",
+        "part": {
+          "region": "arm",
+          "side": "right"
+        },
+        "relation": "wrap",
+        "target": {
+          "kind": "body",
+          "whose": "opponent",
+          "region": "neck"
+        },
+        "note": "D'arce: the arm goes under the neck and through, over the far arm…",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      },
+      {
+        "id": "l_es33pdsx",
+        "frames": [
+          6,
+          8
+        ],
+        "player": "bottom",
+        "part": {
+          "region": "hand",
+          "side": "right"
+        },
+        "relation": "grip",
+        "grip": "bicep_grip",
+        "target": {
+          "kind": "body",
+          "whose": "self",
+          "region": "upper_arm",
+          "side": "left"
+        },
+        "note": "…and the hand grabs the other biceps.",
+        "confidence": 0.55,
+        "source": {
+          "kind": "agent-draft",
+          "agent": "claude-opus-5.5 (stage 1 drafts)"
+        },
+        "status": "draft"
+      }
+    ]
+  }
+}

@@ -6,13 +6,12 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { FramesBundleJson } from "../../../scripts/lib/export.ts";
+import type { ExportResult, FramesBundleJson } from "../../../scripts/lib/export.ts";
 import { dbFromExport, exportRepo } from "../../../scripts/lib/memory.ts";
 import {
   buildGraph,
   type GraphData,
   type GrappleMapDb,
-  type GrappleMapIndexJson,
   type Pose,
   type Position,
   type Transition,
@@ -36,9 +35,9 @@ export function graph(): GraphData {
   return graphCache;
 }
 
-let exportCache: { index: GrappleMapIndexJson; files: Map<string, string> } | undefined;
-/** The v2 export of the repo's database (index + files), as `npm run export` writes it. */
-export function exported(): { index: GrappleMapIndexJson; files: Map<string, string> } {
+let exportCache: ExportResult | undefined;
+/** The v2 export of the repo's database (index + files + detail checks), as `npm run export` writes it. */
+export function exported(): ExportResult {
   exportCache ??= exportRepo({}, "test");
   return exportCache;
 }
