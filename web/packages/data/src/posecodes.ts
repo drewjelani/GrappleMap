@@ -123,10 +123,10 @@ export interface Capsule {
 }
 
 function sides(side: Side | undefined): LR[] {
-  return side === "both" || side === undefined ? ["left", "right"] : [side];
+  return side === "left" || side === "right" ? [side] : ["left", "right"];
 }
 
-/** A region of one player, as capsules (both sides for "both" or no side). */
+/** A region of one player, as capsules (both sides for "both", "unknown" or no side). */
 export function regionGeometry(player: Readonly<PlayerPose>, region: BodyRegion, side?: Side): Capsule[] {
   const lrs = sides(side);
   const out: Capsule[] = [];

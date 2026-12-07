@@ -69,6 +69,17 @@ function centre(cs: readonly Capsule[]): Vec3 {
   return [s[0] / cs.length, s[1] / cs.length, s[2] / cs.length];
 }
 
+/**
+ * Where a part is, for inside/outside and side checks: one centre for a side, for "both" and for
+ * midline regions; one per side for a paired part with side "unknown" (either may satisfy a check).
+ */
+function partCentres(player: Readonly<Pose[0]>, part: BodyPart): Vec3[] {
+  if (part.side === "unknown" && BODY_REGIONS[part.region].paired)
+    return (["left", "right"] as const).map((lr) => centre(regionGeometry(player, part.region, lr)));
+  const side = part.side === "left" || part.side === "right" ? part.side : undefined;
+  return [centre(regionGeometry(player, part.region, side))];
+}
+
 /** The checks for one label in one pose (sides and players in the pose's own terms). */
 function checksInPose(
   pose: Readonly<Pose>,
@@ -96,16 +107,17 @@ function checksInPose(
   const inside = relation === "inside" || mods.includes("inside");
   const outside = relation === "outside" || mods.includes("outside");
   if ((inside || outside) && target.kind === "body" && tp !== null && BODY_REGIONS[target.region].paired) {
-    const p = centre(regionGeometry(pose[actor], part.region, part.side === "both" ? undefined : part.side));
-    const ml = mediolateral(pose[tp], target.region, p, TH.medialMargin);
-    let pass: boolean;
-    if (inside) pass = ml.position === "inside";
-    else
-      pass =
-        target.side === "left" || target.side === "right"
+    const verdicts = partCentres(pose[actor], part).map((p) => {
+      const ml = mediolateral(pose[tp], target.region, p, TH.medialMargin);
+      const pass = inside
+        ? ml.position === "inside"
+        : target.side === "left" || target.side === "right"
           ? ml.position === `outside-${target.side}`
           : ml.position !== "inside";
-    out.push({ name: inside ? "inside" : "outside", pass, detail: `t = ${ml.t.toFixed(2)} (${ml.position})` });
+      return { pass, detail: `t = ${ml.t.toFixed(2)} (${ml.position})` };
+    });
+    const v = verdicts.find((x) => x.pass) ?? verdicts[0];
+    if (v) out.push({ name: inside ? "inside" : "outside", ...v });
   }
 
   // Which side of a midline region (the head is on the left side of the neck, …).
@@ -115,9 +127,12 @@ function checksInPose(
     !BODY_REGIONS[target.region].paired &&
     (target.side === "left" || target.side === "right")
   ) {
-    const p = centre(regionGeometry(pose[actor], part.region, part.side === "both" ? undefined : part.side));
-    const ls = lateralSide(pose[tp], p);
-    out.push({ name: "side", pass: ls.side === target.side, detail: `${ls.side} (${m(ls.offset)})` });
+    const verdicts = partCentres(pose[actor], part).map((p) => {
+      const ls = lateralSide(pose[tp], p);
+      return { pass: ls.side === target.side, detail: `${ls.side} (${m(ls.offset)})` };
+    });
+    const v = verdicts.find((x) => x.pass) ?? verdicts[0];
+    if (v) out.push({ name: "side", ...v });
   }
 
   // Head height.
@@ -354,7 +369,9 @@ function handShapeFor(l: DetailLabel, region: BodyRegion): HandShape | null {
   return "open";
 }
 
+/** The hands/feet a label's side names: none for "unknown" (no side-specific cue is drawn). */
 function lrs(side: Side | undefined): LR[] {
+  if (side === "unknown") return [];
   return side === "left" || side === "right" ? [side] : ["left", "right"];
 }
 

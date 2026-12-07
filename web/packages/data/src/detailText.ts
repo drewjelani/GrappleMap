@@ -1,7 +1,7 @@
 // Labels as shown: resolved to the players, sides and keyframes of what a player displays
 // (`resolveDetails`, matching `playbackFrames`), and in plain language (`describeDetail`).
 
-import type { BodyPart, DetailLabel, DetailsDb, DetailTarget } from "./details.ts";
+import type { BodyPart, DetailEvidence, DetailLabel, DetailsDb, DetailTarget } from "./details.ts";
 import {
   BODY_REGIONS,
   GI_TARGETS,
@@ -40,7 +40,7 @@ export interface ResolvedDetail {
 }
 
 export function flipSide(side: Side | undefined, mirrored: boolean): Side | undefined {
-  if (!mirrored || side === undefined || side === "both") return side;
+  if (!mirrored || (side !== "left" && side !== "right")) return side;
   return side === "left" ? "right" : "left";
 }
 
@@ -148,14 +148,15 @@ function resolved(
 const ROLE_WORD: Record<Role, string> = { top: "Top", bottom: "Bottom" };
 
 function sideWord(side: Side | undefined): string {
-  return side === undefined ? "" : side === "both" ? "both " : `${side} `;
+  return side === "left" || side === "right" ? `${side} ` : "";
 }
 
-/** "right hand", "both hands", "head", "left side of the neck". */
+/** "right hand", "both hands", "head", "left side of the neck"; "hand" when the side is unknown. */
 export function partWords(p: BodyPart): string {
   const name = BODY_REGIONS[p.region].label;
   if (p.side === "both") return `both ${BODY_REGIONS[p.region].paired ? plural(name) : name}`;
-  if (!BODY_REGIONS[p.region].paired && p.side) return `${p.side} side of the ${name}`;
+  if (!BODY_REGIONS[p.region].paired && (p.side === "left" || p.side === "right"))
+    return `${p.side} side of the ${name}`;
   return `${sideWord(p.side)}${name}`;
 }
 
@@ -169,7 +170,7 @@ export function targetWords(t: DetailTarget, role: Role): string {
   const owner = t.whose === "self" ? "own" : `${otherRole(role)}'s`;
   if (t.kind === "gi") {
     const g = GI_TARGETS[t.garment].label;
-    return t.side && t.side !== "both" ? `${owner} ${t.side} ${g}` : `${owner} ${g}`;
+    return t.side === "left" || t.side === "right" ? `${owner} ${t.side} ${g}` : `${owner} ${g}`;
   }
   if (!BODY_REGIONS[t.region].paired && (t.side === "left" || t.side === "right"))
     return `the ${t.side} side of ${owner === "own" ? "own" : owner} ${BODY_REGIONS[t.region].label}`;
@@ -222,12 +223,44 @@ export function describeDetail(label: DetailLabel, role: Role = label.player): s
   }
 }
 
-/** "agent draft", "instructional (title, 12:34–13:05)", … for badges. */
-export function sourceWords(label: DetailLabel): string {
+const clock = (x: number) => {
+  const h = Math.floor(x / 3600);
+  const m = Math.floor((x % 3600) / 60);
+  const sec = String(Math.floor(x % 60)).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+
+/** A citation in words: "Instructor, Title, S01E04 @ 3:11–3:40". */
+export function citationWords(e: DetailEvidence): string {
+  const who = e.instructor ? `${e.instructor}, ` : "";
+  return `${who}${e.instructional}${e.episode ? `, ${e.episode}` : ""} @ ${clock(e.t_start)}–${clock(e.t_end)}`;
+}
+
+/** The label's citations: `evidence`, or a format 1 inline instructional citation. */
+export function detailCitations(label: DetailLabel): DetailEvidence[] {
   const s = label.source;
-  if (s.kind !== "instructional") return SOURCE_KINDS[s.kind].label;
-  const t = (x: number) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
-  return `${s.instructional}${s.episode ? `, ${s.episode}` : ""} @ ${t(s.t_start)}–${t(s.t_end)}`;
+  const inline: DetailEvidence[] =
+    s.kind === "instructional" && s.instructional !== undefined
+      ? [
+          {
+            instructional: s.instructional,
+            ...(s.episode !== undefined ? { episode: s.episode } : {}),
+            t_start: s.t_start ?? 0,
+            t_end: s.t_end ?? s.t_start ?? 0,
+          },
+        ]
+      : [];
+  return [...inline, ...(label.evidence ?? [])];
+}
+
+/** "agent draft", "Title, S01 @ 12:34–13:05 (+2 more)", "agent draft, 2 citations", … for badges. */
+export function sourceWords(label: DetailLabel): string {
+  const cites = detailCitations(label);
+  const more = (n: number) => (n > 0 ? ` (+${n} more)` : "");
+  const first = cites[0];
+  if (label.source.kind === "instructional" && first) return `${citationWords(first)}${more(cites.length - 1)}`;
+  const base = SOURCE_KINDS[label.source.kind].label;
+  return cites.length > 0 ? `${base}, ${cites.length} citation${cites.length > 1 ? "s" : ""}` : base;
 }
 
 /** Everything search should match for a label: its text, vocabulary terms, note. Lowercase. */

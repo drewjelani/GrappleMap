@@ -34,7 +34,10 @@ import type { Role } from "./roles.ts";
 import type { GrappleMapDb, PositionId, TransitionId } from "./types.ts";
 
 export const DETAILS_FORMAT = "grapplemap-details";
-export const DETAILS_FORMAT_VERSION = 1;
+/** The version written. `parseDetailsFile` also reads format 1 (no evidence, no "unknown" side, no review notes). */
+export const DETAILS_FORMAT_VERSION = 2;
+export const DETAILS_FORMAT_VERSIONS = [1, 2] as const;
+export type DetailsFormatVersion = (typeof DETAILS_FORMAT_VERSIONS)[number];
 
 /** A body part: region plus side (paired regions need a side; midline regions may name one to mean "that side of it"). */
 export interface BodyPart {
@@ -50,12 +53,45 @@ export type DetailTarget =
 export type DetailSource =
   /** Drafted by an agent from general knowledge (no citation). `agent` names the model/tool. */
   | { kind: "agent-draft"; agent?: string }
-  /** From an instructional: title, optional episode/volume, time range in seconds. */
-  | { kind: "instructional"; instructional: string; episode?: string | null; t_start: number; t_end: number }
+  /**
+   * From instructionals. Format 2: the citations are in the label's `evidence` (required, and
+   * `agent` names the extracting model). Format 1 form, still accepted: one citation inline
+   * (title, optional episode/volume, time range in seconds).
+   */
+  | {
+      kind: "instructional";
+      agent?: string;
+      instructional?: string;
+      episode?: string | null;
+      t_start?: number;
+      t_end?: number;
+    }
   /** Entered by a person. */
   | { kind: "user"; user?: string }
   /** Proposed by a geometric check (`proposeDetails`). */
   | { kind: "posecode" };
+
+/**
+ * A citation (format 2): where in an instructional the detail is explained. Citations only: no
+ * transcript text (instructionals are paid content), so there is deliberately no quote field.
+ */
+export interface DetailEvidence {
+  /** Instructional title. */
+  instructional: string;
+  /** Episode / volume ("S01E04 High Mount"), if any. */
+  episode?: string | null;
+  instructor?: string;
+  /** Time range in the episode, seconds. */
+  t_start: number;
+  t_end: number;
+}
+
+/** Review record: who and when (ISO date); `note` for a reviewer's comment or requested edit. */
+export interface DetailReview {
+  by: string;
+  date: string;
+  note?: string;
+}
 
 export interface DetailLabel {
   /** Stable label id: "l_" + 8 base32 characters, unique in the file. */
@@ -77,8 +113,10 @@ export interface DetailLabel {
   confidence: number;
   source: DetailSource;
   status: DetailStatus;
-  /** Optional review record (who, ISO date). */
-  review?: { by: string; date: string };
+  /** Citations (format 2): required for an instructional source without an inline citation. */
+  evidence?: DetailEvidence[];
+  /** Optional review record (who, ISO date, note). */
+  review?: DetailReview;
   /** Set when a pose check contradicts the label and the label is kept anyway: the reason. */
   pose_check_override?: string;
 }
@@ -86,7 +124,7 @@ export interface DetailLabel {
 /** details.json (data/details.json; in the export, with `db_md5` added). */
 export interface DetailsFileJson {
   format: typeof DETAILS_FORMAT;
-  format_version: typeof DETAILS_FORMAT_VERSION;
+  format_version: DetailsFormatVersion;
   /** The export's database (set by the export; absent in data/details.json). */
   db_md5?: string;
   license?: string;
@@ -148,26 +186,32 @@ const LABEL_KEYS = new Set([
   "status",
   "review",
   "pose_check_override",
+  "evidence",
 ]);
+const EVIDENCE_KEYS = new Set(["instructional", "episode", "instructor", "t_start", "t_end"]);
+const INSTRUCTIONAL_KEYS = new Set(["kind", "agent", "instructional", "episode", "t_start", "t_end"]);
 
-function checkSide(v: unknown, path: string): Side | undefined {
-  return v === undefined ? undefined : listed(SIDES, v, path);
+function checkSide(v: unknown, path: string, version: DetailsFormatVersion): Side | undefined {
+  if (v === undefined) return undefined;
+  const side = listed(SIDES, v, path);
+  if (side === "unknown" && version < 2) fail(path, 'side "unknown" needs format_version 2');
+  return side;
 }
 
-function checkPart(v: unknown, path: string): BodyPart {
+function checkPart(v: unknown, path: string, version: DetailsFormatVersion): BodyPart {
   const o = obj(v, path);
   const region = oneOf(BODY_REGIONS, o.region, `${path}.region`);
-  const side = checkSide(o.side, `${path}.side`);
+  const side = checkSide(o.side, `${path}.side`, version);
   if (BODY_REGIONS[region].paired && side === undefined) fail(`${path}.side`, `"${region}" needs a side`);
   return side === undefined ? { region } : { region, side };
 }
 
-function checkTarget(v: unknown, path: string): DetailTarget {
+function checkTarget(v: unknown, path: string, version: DetailsFormatVersion): DetailTarget {
   const o = obj(v, path);
   const kind = listed(["body", "gi", "mat"] as const, o.kind, `${path}.kind`);
   if (kind === "mat") return { kind };
   const whose = listed(TARGET_OWNERS, o.whose, `${path}.whose`);
-  const side = checkSide(o.side, `${path}.side`);
+  const side = checkSide(o.side, `${path}.side`, version);
   if (kind === "gi") {
     const garment = oneOf(GI_TARGETS, o.garment, `${path}.garment`);
     return side === undefined ? { kind, whose, garment } : { kind, whose, garment, side };
@@ -189,11 +233,11 @@ function checkSource(v: unknown, path: string): DetailSource {
     case "posecode":
       return { kind: "posecode" };
     case "instructional": {
-      str(o.instructional, `${path}.instructional`);
-      if (o.episode !== undefined && o.episode !== null) str(o.episode, `${path}.episode`);
-      const a = num(o.t_start, `${path}.t_start`);
-      const b = num(o.t_end, `${path}.t_end`);
-      if (a < 0 || b < a) fail(path, "expected 0 <= t_start <= t_end (seconds)");
+      for (const k of Object.keys(o)) if (!INSTRUCTIONAL_KEYS.has(k)) fail(`${path}.${k}`, "unknown field");
+      if (o.agent !== undefined) str(o.agent, `${path}.agent`);
+      // Format 1 form: one inline citation (all of instructional, t_start, t_end), else none.
+      if (o.instructional !== undefined || o.t_start !== undefined || o.t_end !== undefined || o.episode !== undefined)
+        checkCitation(o, path);
       return o as DetailSource;
     }
     default:
@@ -201,18 +245,55 @@ function checkSource(v: unknown, path: string): DetailSource {
   }
 }
 
-/** Validate one label (structure and vocabulary only; ids and frames: `checkDetailsAgainstDb`). */
-export function parseDetailLabel(v: unknown, path: string, onTransition: boolean): DetailLabel {
+function checkCitation(o: Json, path: string): void {
+  str(o.instructional, `${path}.instructional`);
+  if (o.episode !== undefined && o.episode !== null) str(o.episode, `${path}.episode`);
+  const a = num(o.t_start, `${path}.t_start`);
+  const b = num(o.t_end, `${path}.t_end`);
+  if (a < 0 || b < a) fail(path, "expected 0 <= t_start <= t_end (seconds)");
+}
+
+function checkEvidence(v: unknown, path: string): DetailEvidence[] {
+  if (!Array.isArray(v) || v.length === 0) fail(path, "expected a non-empty array of citations");
+  return v.map((e, i) => {
+    const p = `${path}[${i}]`;
+    const o = obj(e, p);
+    for (const k of Object.keys(o))
+      if (!EVIDENCE_KEYS.has(k)) fail(`${p}.${k}`, "unknown field (citations only: no transcript text)");
+    checkCitation(o, p);
+    if (o.instructor !== undefined) str(o.instructor, `${p}.instructor`);
+    const out: DetailEvidence = {
+      instructional: o.instructional as string,
+      t_start: o.t_start as number,
+      t_end: o.t_end as number,
+    };
+    if (o.episode !== undefined) out.episode = o.episode as string | null;
+    if (o.instructor !== undefined) out.instructor = o.instructor as string;
+    return out;
+  });
+}
+
+/**
+ * Validate one label (structure and vocabulary only; ids and frames: `checkDetailsAgainstDb`).
+ * `version` is the file's format version (format 2 features are rejected in a format 1 file).
+ */
+export function parseDetailLabel(
+  v: unknown,
+  path: string,
+  onTransition: boolean,
+  version: DetailsFormatVersion = DETAILS_FORMAT_VERSION,
+): DetailLabel {
   const o = obj(v, path);
   for (const k of Object.keys(o)) if (!LABEL_KEYS.has(k)) fail(`${path}.${k}`, "unknown field");
+  if (version < 2 && o.evidence !== undefined) fail(`${path}.evidence`, "needs format_version 2");
   const id = str(o.id, `${path}.id`);
   if (!LABEL_ID_RE.test(id)) fail(`${path}.id`, `malformed label id ${JSON.stringify(id)} (l_ + 8 base32)`);
   const label: DetailLabel = {
     id,
     player: listed(["top", "bottom"] as const, o.player, `${path}.player`),
-    part: checkPart(o.part, `${path}.part`),
+    part: checkPart(o.part, `${path}.part`, version),
     relation: oneOf(RELATIONS, o.relation, `${path}.relation`),
-    target: checkTarget(o.target, `${path}.target`),
+    target: checkTarget(o.target, `${path}.target`, version),
     confidence: num(o.confidence, `${path}.confidence`),
     source: checkSource(o.source, `${path}.source`),
     status: listed(DETAIL_STATUSES, o.status, `${path}.status`),
@@ -236,9 +317,22 @@ export function parseDetailLabel(v: unknown, path: string, onTransition: boolean
     if (new Set(label.modifiers).size !== label.modifiers.length) fail(`${path}.modifiers`, "duplicates");
   }
   if (o.note !== undefined) label.note = str(o.note, `${path}.note`);
+  if (o.evidence !== undefined) label.evidence = checkEvidence(o.evidence, `${path}.evidence`);
+  const src = label.source;
+  if (src.kind === "instructional") {
+    if (version < 2 && src.instructional === undefined) checkCitation(src as Json, `${path}.source`);
+    if (src.instructional === undefined && !label.evidence)
+      fail(`${path}.evidence`, "an instructional source without an inline citation needs evidence");
+  }
   if (o.review !== undefined) {
     const r = obj(o.review, `${path}.review`);
+    for (const k of Object.keys(r))
+      if (k !== "by" && k !== "date" && k !== "note") fail(`${path}.review.${k}`, "unknown field");
     label.review = { by: str(r.by, `${path}.review.by`), date: str(r.date, `${path}.review.date`) };
+    if (r.note !== undefined) {
+      if (version < 2) fail(`${path}.review.note`, "needs format_version 2");
+      label.review.note = str(r.note, `${path}.review.note`);
+    }
   }
   if (o.pose_check_override !== undefined)
     label.pose_check_override = str(o.pose_check_override, `${path}.pose_check_override`);
@@ -255,7 +349,8 @@ export function parseDetailLabel(v: unknown, path: string, onTransition: boolean
 export function parseDetailsFile(value: unknown): DetailsFileJson {
   const root = obj(value, "$");
   if (root.format !== DETAILS_FORMAT) fail("$.format", `expected "${DETAILS_FORMAT}"`);
-  if (root.format_version !== DETAILS_FORMAT_VERSION)
+  const version = root.format_version as DetailsFormatVersion;
+  if (!DETAILS_FORMAT_VERSIONS.includes(version))
     fail("$.format_version", `unsupported version ${JSON.stringify(root.format_version)}`);
   if (root.db_md5 !== undefined) str(root.db_md5, "$.db_md5");
   const ids = new Set<string>();
@@ -266,7 +361,7 @@ export function parseDetailsFile(value: unknown): DetailsFileJson {
       if (!isId(id)) fail(`$.${key}`, `malformed id ${JSON.stringify(id)}`);
       if (!Array.isArray(labels)) fail(`$.${key}.${id}`, "expected an array of labels");
       out[id as K] = labels.map((l, i) => {
-        const label = parseDetailLabel(l, `$.${key}.${id}[${i}]`, key === "transitions");
+        const label = parseDetailLabel(l, `$.${key}.${id}[${i}]`, key === "transitions", version);
         if (ids.has(label.id)) fail(`$.${key}.${id}[${i}].id`, `duplicate label id ${label.id}`);
         ids.add(label.id);
         return label;
@@ -277,7 +372,7 @@ export function parseDetailsFile(value: unknown): DetailsFileJson {
   return {
     ...(root as object),
     format: DETAILS_FORMAT,
-    format_version: DETAILS_FORMAT_VERSION,
+    format_version: version,
     positions: section<PositionId>("positions", isPositionId),
     transitions: section<TransitionId>("transitions", isTransitionId),
   };

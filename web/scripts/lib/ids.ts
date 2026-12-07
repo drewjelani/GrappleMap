@@ -57,13 +57,14 @@ function base32(bytes: Uint8Array, length: number): string {
 }
 
 /**
- * Mint an id from content: prefix + base32 of SHA-256(kind + content). Deterministic; on a
+ * Mint an id (position, transition or detail label) from content: prefix + base32 of SHA-256(kind + content). Deterministic; on a
  * collision with a `taken` id (live, retired or legacy) a counter is appended to the content.
  */
-export function mintId(prefix: "p" | "t", content: string, taken: ReadonlySet<string>): string {
+export function mintId(prefix: "p" | "t" | "l", content: string, taken: ReadonlySet<string>): string {
+  const kind = prefix === "p" ? "position" : prefix === "t" ? "transition" : "label";
   for (let n = 0; ; n++) {
     const digest = createHash("sha256")
-      .update(`grapplemap-${prefix === "p" ? "position" : "transition"}\n${content}${n === 0 ? "" : `\n#${n}`}`)
+      .update(`grapplemap-${kind}\n${content}${n === 0 ? "" : `\n#${n}`}`)
       .digest();
     const id = `${prefix}_${base32(digest, ID_LENGTH)}`;
     if (!taken.has(id)) return id;

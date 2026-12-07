@@ -25,6 +25,8 @@
     "ids:check": "node scripts/ids.ts --check",
     "details:check": "node scripts/details.ts check",
     "details:propose": "node scripts/details.ts propose",
+    "details:stage2": "node scripts/details.ts stage2",
+    "details:apply-review": "node scripts/details.ts apply-review",
     "cf:prepare": "../scripts/cf-prepare.sh",
     "cf:dev": "wrangler dev --config ../cloudflare/wrangler.toml --port 8787",
     "cf:deploy": "wrangler deploy --config ../cloudflare/wrangler.toml"

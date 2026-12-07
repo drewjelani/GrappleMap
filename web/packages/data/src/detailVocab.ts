@@ -29,8 +29,12 @@ function vocabOf<E extends VocabEntry>() {
   };
 }
 
-/** Left/right of the body part's owner; "both" for a two-handed grip, both feet, … */
-export const SIDES = ["left", "right", "both"] as const;
+/**
+ * Left/right of the body part's owner; "both" for a two-handed grip, both feet, …; "unknown"
+ * (format 2) when the source doesn't fix the side (narration rarely does): it satisfies "paired
+ * regions need a side", pose checks accept either side, and renderers draw no side-specific cue.
+ */
+export const SIDES = ["left", "right", "both", "unknown"] as const;
 export type Side = (typeof SIDES)[number];
 
 export interface BodyRegionEntry extends VocabEntry {

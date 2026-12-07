@@ -1,4 +1,4 @@
-import { type ResolvedDetail, sourceWords } from "@grapplemap/data";
+import { citationWords, detailCitations, type ResolvedDetail, sourceWords } from "@grapplemap/data";
 import styles from "./details.module.css";
 
 /** Keyframes of a transition label, as shown ("keyframes 3–6 of 12"), or null for the whole move. */
@@ -83,7 +83,11 @@ export function DetailsList({
                   ) : (
                     <span className={styles.reviewed}>reviewed</span>
                   )}
-                  <span className={styles.badge} title="Where this label comes from">
+                  <span
+                    className={styles.badge}
+                    title={["Where this label comes from", ...detailCitations(l).map(citationWords)].join("\n")}
+                    data-badge="source"
+                  >
                     {sourceWords(l)}
                   </span>
                   <span className={styles.badge} title="How sure the label's author is">
@@ -98,8 +102,8 @@ export function DetailsList({
       </ul>
       {drafts && (
         <p className={styles.hint}>
-          Unreviewed labels are drafts from general BJJ knowledge, checked against the pose but not yet by a person. Tap
-          a label to highlight it in the player.
+          Unreviewed labels are drafts (from general BJJ knowledge, or from instructors' explanations with the citation
+          shown), checked against the pose but not yet by a person. Tap a label to highlight it in the player.
         </p>
       )}
     </section>

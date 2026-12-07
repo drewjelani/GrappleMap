@@ -6,13 +6,16 @@ import { describe, expect, it } from "vitest";
 import {
   checkDetail,
   checkDetailsAgainstDb,
+  citationWords,
   contactWithMat,
   createDetails,
   type DetailLabel,
   type DetailsFileJson,
   DetailsFormatError,
   describeDetail,
+  detailCitations,
   detailOverlay,
+  flipSide,
   getTransition,
   HAND_CAPSULE_COUNT,
   HAND_SHAPES,
@@ -32,6 +35,7 @@ import {
   rankedSearch,
   regionGeometry,
   resolveDetails,
+  sourceWords,
   stepSwapsRoles,
   storedPlayerOfRole,
   suggestCorrection,
@@ -64,9 +68,21 @@ function label(over: Partial<DetailLabel> = {}): DetailLabel {
   };
 }
 
-function file(positions: Record<string, unknown[]> = {}, transitions: Record<string, unknown[]> = {}): unknown {
-  return { format: "grapplemap-details", format_version: 1, positions, transitions };
+function file(
+  positions: Record<string, unknown[]> = {},
+  transitions: Record<string, unknown[]> = {},
+  format_version = 2,
+): unknown {
+  return { format: "grapplemap-details", format_version, positions, transitions };
 }
+
+const EVIDENCE = {
+  instructional: "Some DVD",
+  episode: "S01E02 Mount",
+  instructor: "A. Coach",
+  t_start: 191,
+  t_end: 214,
+};
 
 describe("details.json schema", () => {
   it("accepts a well-formed file and keeps unknown top-level keys", () => {
@@ -77,7 +93,7 @@ describe("details.json schema", () => {
 
   const bad: [string, unknown][] = [
     ["wrong format", { ...(file() as object), format: "x" }],
-    ["unsupported version", { ...(file() as object), format_version: 2 }],
+    ["unsupported version", { ...(file() as object), format_version: 3 }],
     ["malformed entity id", file({ p_bad: [label()] })],
     ["malformed label id", file({ [MOUNT]: [label({ id: "l_1" })] })],
     ["duplicate label ids", file({ [MOUNT]: [label(), label()] })],
@@ -96,6 +112,27 @@ describe("details.json schema", () => {
       "instructional with t_end < t_start",
       file({ [MOUNT]: [label({ source: { kind: "instructional", instructional: "X", t_start: 9, t_end: 3 } })] }),
     ],
+    // format 2
+    ["instructional without evidence or citation", file({ [MOUNT]: [label({ source: { kind: "instructional" } })] })],
+    ["empty evidence", file({ [MOUNT]: [label({ evidence: [] })] })],
+    [
+      "a transcript quote in evidence",
+      file({ [MOUNT]: [{ ...label(), evidence: [{ ...EVIDENCE, quote: "words from the video" }] }] }),
+    ],
+    ["evidence with t_end < t_start", file({ [MOUNT]: [label({ evidence: [{ ...EVIDENCE, t_end: 1 }] })] })],
+    ["unknown source field", file({ [MOUNT]: [label({ source: { kind: "instructional", text: "x" } as never })] })],
+    ["unknown review field", file({ [MOUNT]: [{ ...label(), review: { by: "a", date: "2026-12-06", ok: 1 } }] })],
+    // format 2 features in a format 1 file
+    ["side unknown in format 1", file({ [MOUNT]: [label({ part: { region: "hand", side: "unknown" } })] }, {}, 1)],
+    ["evidence in format 1", file({ [MOUNT]: [label({ evidence: [EVIDENCE] })] }, {}, 1)],
+    [
+      "a review note in format 1",
+      file({ [MOUNT]: [label({ review: { by: "a", date: "2026-12-06", note: "x" } })] }, {}, 1),
+    ],
+    [
+      "an instructional source without a citation in format 1",
+      file({ [MOUNT]: [label({ source: { kind: "instructional" }, evidence: [EVIDENCE] })] }, {}, 1),
+    ],
   ];
   it.each(bad)("rejects %s", (_, value) => {
     expect(() => parseDetailsFile(value)).toThrow(DetailsFormatError);
@@ -109,6 +146,31 @@ describe("details.json schema", () => {
     });
     expect(() => parseDetailsFile(file({ [MOUNT]: [l] }))).not.toThrow();
     expect(describeDetail(l)).toBe("Top: right hand, four fingers in on bottom's left collar");
+  });
+
+  it("reads format 1 files", () => {
+    const l = label({ source: { kind: "instructional", instructional: "X", t_start: 3, t_end: 9 } });
+    const f = parseDetailsFile(file({ [MOUNT]: [l] }, {}, 1));
+    expect(f.format_version).toBe(1);
+    expect(f.positions[MOUNT]?.[0]?.source).toEqual(l.source);
+  });
+
+  it("format 2: evidence, side unknown, review notes", () => {
+    const l = label({
+      part: { region: "hand", side: "unknown" },
+      target: { kind: "body", whose: "opponent", region: "wrist", side: "unknown" },
+      source: { kind: "instructional", agent: "some model" },
+      evidence: [EVIDENCE, { instructional: "Other", t_start: 0, t_end: 30 }],
+      review: { by: "reviewer", date: "2026-12-06", note: "which hand?" },
+    });
+    const f = parseDetailsFile(file({ [MOUNT]: [l] }));
+    expect(f.positions[MOUNT]?.[0]).toEqual(l);
+    expect(describeDetail(l)).toBe("Top: hand, C-grip on bottom's wrist");
+    expect(sourceWords(l)).toBe("A. Coach, Some DVD, S01E02 Mount @ 3:11–3:34 (+1 more)");
+    expect(detailCitations(l)).toHaveLength(2);
+    expect(citationWords({ instructional: "T", t_start: 3725, t_end: 3790 })).toBe("T @ 1:02:05–1:03:10");
+    const corroborated = label({ evidence: [EVIDENCE] });
+    expect(sourceWords(corroborated)).toBe("agent draft, 1 citation");
   });
 
   it("checks ids and frame ranges against the database", () => {
@@ -216,6 +278,58 @@ describe("posecodes on known positions", () => {
       1,
     );
     expect(outside.status).toBe("contradiction");
+  });
+
+  it("side unknown: either side may satisfy the checks, wrong parts still fail", () => {
+    const p = pose(DLR);
+    const unknownHook = checkDetail(
+      {
+        part: { region: "foot", side: "unknown" },
+        relation: "hook",
+        target: { kind: "body", whose: "opponent", region: "thigh", side: "unknown" },
+        modifiers: ["inside"],
+      },
+      [p],
+      1,
+    );
+    expect(unknownHook.status).toBe("ok");
+    // The head of the de la Riva player is nowhere near the standing player's thigh.
+    const wrongPart = checkDetail(
+      {
+        part: { region: "head" },
+        relation: "head_position",
+        target: { kind: "body", whose: "opponent", region: "thigh", side: "unknown" },
+      },
+      [p],
+      1,
+    );
+    expect(wrongPart.status).toBe("contradiction");
+    // Head beside the arm-triangle arm, side unknown: passes (the side check needs left/right).
+    const head = checkDetail(
+      {
+        part: { region: "head" },
+        relation: "head_position",
+        target: { kind: "body", whose: "opponent", region: "upper_arm", side: "unknown" },
+        modifiers: ["low"],
+      },
+      [pose(ARM_TRIANGLE)],
+      0,
+    );
+    expect(head.status).toBe("ok");
+  });
+
+  it("side unknown: kept by mirroring, no side-specific hand or foot cue, still a marker", () => {
+    expect(flipSide("unknown", true)).toBe("unknown");
+    expect(flipSide("left", true)).toBe("right");
+    const l = label({
+      part: { region: "hand", side: "unknown" },
+      target: { kind: "body", whose: "opponent", region: "neck" },
+      grip: "collar_tie",
+    });
+    const shown = { label: l, player: 0, part: l.part, target: l.target, keyframes: null } as const;
+    const o = detailOverlay(pose(MOUNT), [{ ...shown, role: "top", targetPlayer: 1, text: "" }], null, l.id);
+    expect(o.hands).toEqual([]);
+    expect(o.markers).toHaveLength(1);
   });
 
   it("mount: top's hands are on the mat", () => {
