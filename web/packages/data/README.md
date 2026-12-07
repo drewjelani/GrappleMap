@@ -153,14 +153,40 @@ The legacy Babylon pages are left-handed and therefore show everything mirrored.
 
 ### Ranked search (`search.ts`)
 
-- `rankedSearch(db, { text?, tags? }): { positions, transitions }` — the search box: every query
+- `rankedSearch(db, { text?, tags?, details?, withDetails? }): { positions, transitions }` — the search box: every query
   word (stopwords such as "from", "the", "to" dropped: `queryWords`, `STOPWORDS`) must match the
   name, the (effective) tags or, last, the other text; ranked name word > name prefix > inside the
   name > tag > typo > other text (`MATCH_SCORE`), whole phrase in the name first, shorter names
   on ties. Words that start no name or tag word may be 1 edit off (5–7 letters) or 2 (8+):
-  "triangel" finds triangles (`editDistance`, `typoAllowance`)
-- `suggestCorrection(db, text)` — "Did you mean" ("triangel" → "triangle"), or null
+  "triangel" finds triangles (`editDistance`, `typoAllowance`). With `details` (a `DetailsDb`),
+  detail labels' text counts like a tag ("gable grip", "hooks in"); `withDetails` keeps only
+  labelled items
+- `suggestCorrection(db, text, details?)` — "Did you mean" ("triangel" → "triangle"), or null
+  (words of detail labels are left alone)
 - `searchNamedPositions(db, text, limit = 8)` — named positions, best first (pickers)
+
+### Detail labels (`details.ts`, `detailVocab.ts`, `detailText.ts`, `posecodes.ts`, `detailChecks.ts`, `hands.ts`)
+
+Grips, hooks, head placement and other details the 23 joints can't show, as sourced labels by
+stable id ([doc/details-format.md](../../../doc/details-format.md)).
+
+- Vocabularies (`detailVocab.ts`, closed enums with UI words and search terms): `BODY_REGIONS`,
+  `SIDES`, `GI_TARGETS`, `RELATIONS`, `GRIP_TYPES`, `HAND_SHAPES`, `MODIFIERS`, `SOURCE_KINDS`
+- `parseDetailsFile(value)` (validates; throws `DetailsFormatError` with a JSON path),
+  `checkDetailsAgainstDb(file, db)` (unknown ids, frames out of range), `createDetails(file)` →
+  `DetailsDb` (`.position(id)`, `.transition(id)`, `.positionIds`, `.transitionIds`, `.size`),
+  `EMPTY_DETAILS`, `loadDetails(url, db)` (fetch + validate; drops ids the db lacks)
+- `resolveDetails(db, details, target, { mirror })` → `ResolvedDetail[]`: labels on what a player
+  shows (players swapped, sides mirrored, keyframes reversed/densified, plain-language `text`);
+  `playbackOrientation`, `storedPlayerOfRole`, `describeDetail(label, role?)`, `sourceWords`,
+  `detailSearchText`
+- Posecodes (`posecodes.ts`): `regionGeometry`, `giGeometry`, `contactBetween`, `contactWithMat`,
+  `lateralSide`, `mediolateral`, `headHeight`, `faceDirection`, `bodyAxes`, `POSECODE_THRESHOLDS`
+- `checkDetail(label, poses, actor)`, `checkDetails(db, details)` (contradictions),
+  `labelPoses`, `proposeDetails(pose, roles)` (candidates, never auto-accepted),
+  `detailOverlay(pose, resolved, progress, highlight)` (what a renderer draws), `detailActive`
+- Hands (`hands.ts`): `palmFrame(player, side, palmToward?)`, `handCapsules(player, side, shape,
+  palmToward?)` (15 capsules: 4 fingers + thumb), `HAND_SHAPE_ANGLES`, `HAND_CAPSULE_COUNT`
 
 ## Tests
 

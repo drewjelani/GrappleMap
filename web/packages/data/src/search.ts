@@ -6,14 +6,20 @@
 // references, notes). Results are ranked by how well each word matched, best first:
 //
 //   name word equal to the query word  >  name word starting with it  >  inside the name
-//   >  a tag (word)  >  a near miss of a name/tag word (typo tolerance)  >  only the other text
+//   >  a tag (word) or a detail label  >  a near miss of a name/tag word (typo tolerance)
+//   >  only the other text
 //
 // plus a bonus when the whole query appears in the name, and shorter names first on ties.
 // Typo tolerance: words of 5+ letters may be 1 edit away from a name or tag word (8+ letters: 2
 // edits; an edit is an insertion, deletion, substitution or swap of two neighbouring letters),
 // so "triangel" finds "triangle". `suggestCorrection` turns those near misses into a "Did you
 // mean" query.
+//
+// Detail labels (details.json, `RankedQuery.details`) count like tags: their plain-language text,
+// vocabulary terms and notes ("gable grip", "hooks in", "head on the mat side").
 
+import type { DetailsDb } from "./details.ts";
+import { detailSearchText } from "./detailText.ts";
 import { getPosition } from "./load.ts";
 import { effectiveTransitionTags, positionMatches, type TagCondition, transitionMatches } from "./query.ts";
 import type { GrappleMapDb, Position, PositionId, Transition, TransitionId } from "./types.ts";
@@ -91,6 +97,8 @@ export const MATCH_SCORE = Object.freeze({
   namePrefix: 8,
   nameInside: 6,
   tag: 4,
+  /** A detail label's text (as strong as a tag). */
+  detail: 4,
   nameTypo: 3,
   tagTypo: 2,
   other: 1,
@@ -163,11 +171,12 @@ const near = (w: string, candidates: readonly string[]) => {
  * A query word's best match in an entry (`MATCH_SCORE`), or 0 if it doesn't match. Near misses
  * count only for `fuzzy` words (those that aren't the start of any name or tag word).
  */
-function wordScore(e: Entry, w: string, fuzzy: boolean): number {
+function wordScore(e: Entry, w: string, fuzzy: boolean, detail: string): number {
   if (e.nameWords.includes(w)) return MATCH_SCORE.nameWord;
   if (e.nameWords.some((x) => x.startsWith(w))) return MATCH_SCORE.namePrefix;
   if (e.name.includes(w) || e.nameCompact.includes(w)) return MATCH_SCORE.nameInside;
   if (e.tagWords.some((x) => x.startsWith(w)) || e.tagText.includes(w)) return MATCH_SCORE.tag;
+  if (detail !== "" && detail.includes(w)) return MATCH_SCORE.detail;
   if (fuzzy && near(w, e.nameWords)) return MATCH_SCORE.nameTypo;
   if (fuzzy && near(w, e.tagWords)) return MATCH_SCORE.tagTypo;
   if (e.other.includes(w)) return MATCH_SCORE.other;
@@ -178,30 +187,66 @@ function wordScore(e: Entry, w: string, fuzzy: boolean): number {
  * Score of an entry for some query words: 0 if a word doesn't match (AND), else higher = better.
  * Each word matched in the name or tags outweighs any amount of matching in the other text.
  */
-function entryScore(e: Entry, ws: readonly string[], fuzzy: ReadonlySet<string>): number {
+function entryScore(e: Entry, ws: readonly string[], fuzzy: ReadonlySet<string>, detail: string): number {
   let score = 0;
   for (const w of ws) {
-    const s = wordScore(e, w, fuzzy.has(w));
+    const s = wordScore(e, w, fuzzy.has(w), detail);
     if (s === 0) return 0;
     score += s > MATCH_SCORE.other ? s + 1000 : s;
   }
   if (ws.length > 0 && e.name.includes(ws.join(" "))) score += MATCH_SCORE.phrase;
+  else if (ws.length > 1 && detail.includes(ws.join(" "))) score += MATCH_SCORE.phrase;
   return score;
 }
 
-function rank<T>(
+const detailTextCache = new WeakMap<DetailsDb, Map<string, string>>();
+const detailWordsCache = new WeakMap<DetailsDb, ReadonlySet<string>>();
+
+/** Every word in any detail label's search text (so "Did you mean" leaves them alone). */
+function detailWords(details: DetailsDb): ReadonlySet<string> {
+  let ws = detailWordsCache.get(details);
+  if (!ws) {
+    const set = new Set<string>();
+    for (const id of details.positionIds) for (const w of words(detailText(details, "position", id))) set.add(w);
+    for (const id of details.transitionIds) for (const w of words(detailText(details, "transition", id))) set.add(w);
+    ws = set;
+    detailWordsCache.set(details, ws);
+  }
+  return ws;
+}
+
+/** All of an item's detail labels as search text ("" if it has none). */
+function detailText(details: DetailsDb | undefined, kind: "position" | "transition", id: string): string {
+  if (!details) return "";
+  let m = detailTextCache.get(details);
+  if (!m) {
+    m = new Map();
+    detailTextCache.set(details, m);
+  }
+  const key = `${kind}:${id}`;
+  let t = m.get(key);
+  if (t === undefined) {
+    const labels = kind === "position" ? details.position(id) : details.transition(id);
+    t = labels.map(detailSearchText).join("\n");
+    m.set(key, t);
+  }
+  return t;
+}
+
+function rank<T extends string>(
   items: readonly { id: T }[],
   entries: readonly Entry[],
   ws: readonly string[],
   fuzzy: ReadonlySet<string>,
   keep: (i: number) => boolean,
+  detail: (id: T) => string,
 ): T[] {
   if (ws.length === 0) return items.filter((_, i) => keep(i)).map((x) => x.id);
   const scored: { id: T; score: number; len: number; i: number }[] = [];
   items.forEach((item, i) => {
     if (!keep(i)) return;
     const e = entries[i] as Entry;
-    const score = entryScore(e, ws, fuzzy);
+    const score = entryScore(e, ws, fuzzy, detail(item.id));
     if (score > 0) scored.push({ id: item.id, score, len: e.name.length || 999, i });
   });
   scored.sort((a, b) => b.score - a.score || a.len - b.len || a.i - b.i);
@@ -213,6 +258,10 @@ export interface RankedQuery {
   text?: string;
   /** Tag filters, applied as in `searchPositions` / `searchTransitions`. */
   tags?: readonly TagCondition[];
+  /** Detail labels to search too (their text counts like a tag). */
+  details?: DetailsDb;
+  /** Only items with detail labels (in `details`). */
+  withDetails?: boolean;
 }
 
 export interface RankedResults {
@@ -230,20 +279,25 @@ export function rankedSearch(db: GrappleMapDb, q: RankedQuery): RankedResults {
   const idx = searchIndex(db);
   const noTags = tags.tags.length === 0;
   const fuzzy = new Set(ws.filter((w) => !idx.vocabulary.some((v) => v.startsWith(w))));
+  const { details, withDetails = false } = q;
+  const hasP = (i: number) => !withDetails || !!details?.positionIds.has((db.positions[i] as Position).id);
+  const hasT = (i: number) => !withDetails || !!details?.transitionIds.has((db.transitions[i] as Transition).id);
   return {
     positions: rank(
       db.positions,
       idx.positions,
       ws,
       fuzzy,
-      (i) => noTags || positionMatches(db.positions[i] as Position, tags),
+      (i) => hasP(i) && (noTags || positionMatches(db.positions[i] as Position, tags)),
+      (id) => detailText(details, "position", id),
     ),
     transitions: rank(
       db.transitions,
       idx.transitions,
       ws,
       fuzzy,
-      (i) => noTags || transitionMatches(db, db.transitions[i] as Transition, tags),
+      (i) => hasT(i) && (noTags || transitionMatches(db, db.transitions[i] as Transition, tags)),
+      (id) => detailText(details, "transition", id),
     ),
   };
 }
@@ -260,15 +314,17 @@ export function searchNamedPositions(db: GrappleMapDb, text: string, limit = 8):
 
 /**
  * "Did you mean": the query with each word that matches no name or tag word (exactly or as a
- * prefix) replaced by the closest name/tag word within the typo allowance (shorter words: 1 edit
- * from 4 letters). Null if nothing would change. Stopwords and the original spacing are dropped.
+ * prefix; with `details`, nor any word of a detail label) replaced by the closest name/tag word
+ * within the typo allowance (shorter words: 1 edit from 4 letters). Null if nothing would change. Stopwords and the original spacing are dropped.
  */
-export function suggestCorrection(db: GrappleMapDb, text: string): string | null {
+export function suggestCorrection(db: GrappleMapDb, text: string, details?: DetailsDb): string | null {
   const { vocabulary } = searchIndex(db);
+  const known = details ? detailWords(details) : null;
   const ws = queryWords(text);
   let changed = false;
   const out = ws.map((w) => {
     if (vocabulary.some((v) => v.startsWith(w))) return w;
+    if (known && [...known].some((v) => v.startsWith(w))) return w;
     const max = Math.max(typoAllowance(w), w.length >= 4 ? 1 : 0);
     let best: { word: string; d: number } | null = null;
     for (const v of vocabulary) {
